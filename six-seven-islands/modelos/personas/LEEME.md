@@ -11,6 +11,7 @@ su imagen 2D al lado, con el mismo nombre en `.webp`.
 | `tendero.glb`, `enfermera.glb`, `marinero.glb` | Todos los «tendero-…», «enfermera-…» y «marinero-…» | Sí: `Walking` (parados, su fotograma 0) |
 | `estudiante.glb`, `excursionista.glb` | Los entrenadores de ese oficio | Sí: `Walking` |
 | `banista.glb`, `pastor.glb` (el nuevo, también cabreros, ganaderos y el sabinero), `surfista.glb` | Los entrenadores de ese oficio | No (andando salían mal): respiran |
+| `policia.glb` | Algunos guardas y entrenadores del campo (2026-12-21) | No: respira |
 | `lider-roca.glb`, `lider-aire.glb` | Líderes de Roca y Aire | Sí: `Walking` |
 | `lider-electrico.glb` | Líder Eléctrico | Sí: espera hablando por el móvil (`Phone_Conversation`) |
 | `lider-agua.glb` | Líder de Agua (también en Las Cañadas) | Sí: espera mirando al horizonte |
