@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "App viación · Cmte. Óscar",
+  "short_name": "Cmte. Óscar",
+  "description": "Simulador de aerolínea desde 1976, con el comandante Óscar.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f1a24",
+  "theme_color": "#0f1a24",
+  "icons": [
+    {
+      "src": "../../img/pilotos/oscar-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../../img/pilotos/oscar-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
