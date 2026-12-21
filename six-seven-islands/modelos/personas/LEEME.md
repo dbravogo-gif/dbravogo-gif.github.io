@@ -10,11 +10,14 @@ su imagen 2D al lado, con el mismo nombre en `.webp`.
 | `hector.glb`, `jorge.glb`, `aaron.glb` | Los otros tres amigos, jugables (2026-12-09) | Sí: `Running`, `Walking` y `Acariciar_perro` |
 | `tendero.glb`, `enfermera.glb`, `marinero.glb` | Todos los «tendero-…», «enfermera-…» y «marinero-…» | Sí: `Walking` (parados, su fotograma 0) |
 | `estudiante.glb`, `excursionista.glb` | Los entrenadores de ese oficio | Sí: `Walking` |
-| `banista.glb`, `pastor.glb`, `surfista.glb` | Los entrenadores de ese oficio | No (andando salían mal): respiran |
+| `banista.glb`, `pastor.glb` (el nuevo, también cabreros, ganaderos y el sabinero), `surfista.glb` | Los entrenadores de ese oficio | No (andando salían mal): respiran |
 | `lider-roca.glb`, `lider-aire.glb` | Líderes de Roca y Aire | Sí: `Walking` |
 | `lider-electrico.glb` | Líder Eléctrico | Sí: espera hablando por el móvil (`Phone_Conversation`) |
 | `lider-agua.glb` | Líder de Agua (también en Las Cañadas) | Sí: espera mirando al horizonte |
 | `lider-lucha.glb` | Líder de Lucha | Sí: espera haciendo flexiones (`push_up`) |
+| `bailarin.glb`, `bailarina.glb`, `pito.glb`, `tambor.glb` | La Bajada de El Hierro (2026-12-21): bailarines en parejas, delante; detrás, el pito y el tambor | No: respiran |
+| `romero.glb`, `romera.glb` | Romeros (El Hierro) y la romería de Tegueste | No: respiran |
+| `puestero.glb`, `cocinero.glb`, `trabajador.glb`, `electricista.glb`, `marino.glb`, `paisana.glb` | Bodegueros y guachinchero, el camarero, obreros y operarios, aprendices del gimnasio Eléctrico, pescadores, y las mujeres del campo y la mar | No: respiran |
 | `pescador.glb` | Entrenador que pesca en Famara | No: respira por código |
 | `informatico.glb` | El informático del museo | No: respira por código |
 
