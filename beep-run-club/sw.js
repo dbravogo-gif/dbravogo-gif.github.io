@@ -1,6 +1,6 @@
 // Service worker de Beep Run Club: guarda la app para que abra sin conexión.
-// Al publicar un cambio, sube VERSION (y la de src/version.js: una prueba comprueba que coinciden).
-const VERSION = '0.5.2';
+// No hace falta subir VERSION a mano: al publicar se le añade el código del cambio.
+const VERSION = '0.5.2-c619300';
 const CACHE = `beep-run-club-${VERSION}`;
 
 // Toda la app (atleta y entrenador) en la misma versión, para no mezclar módulos viejos y nuevos
@@ -68,7 +68,7 @@ const ARCHIVOS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS)));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS.map((ruta) => new Request(ruta, { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', (e) => {
