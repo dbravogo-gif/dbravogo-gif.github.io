@@ -11,6 +11,7 @@ su imagen 2D al lado, con el mismo nombre en `.webp`.
 | `tendero.glb`, `enfermera.glb`, `marinero.glb` | Todos los «tendero-…», «enfermera-…» y «marinero-…» | Sí: `Walking` (parados, su fotograma 0) |
 | `estudiante.glb`, `excursionista.glb` | Los entrenadores de ese oficio | Sí: `Walking` |
 | `banista.glb`, `pastor.glb` (el nuevo, también cabreros, ganaderos y el sabinero), `surfista.glb` | Los entrenadores de ese oficio | No (andando salían mal): respiran |
+| `sabio.glb` (de `Pastor quieto.glb`) | Don Tanausú, también antes de saber quién es (2026-12-22) | No: respira |
 | `policia.glb` | Algunos guardas y entrenadores del campo (2026-12-21) | No: respira |
 | `lider-roca.glb`, `lider-aire.glb` | Líderes de Roca y Aire | Sí: `Walking` |
 | `lider-electrico.glb` | Líder Eléctrico | Sí: espera hablando por el móvil (`Phone_Conversation`) |
@@ -23,7 +24,7 @@ su imagen 2D al lado, con el mismo nombre en `.webp`.
 | `informatico.glb` | El informático del museo | No: respira por código |
 
 - **Quién lleva cada uno:** `PERSONA_DE` (por id) y los oficios (por el principio del id), en
-  `src/arte/personas.ts`. Las siluetas y los quemados siguen con la figura teñida.
+  `src/arte/personas.ts`. Todos los personajes tienen una (2026-12-22); siluetas, quemados y uniformes, con su material teñido.
 - **Las animaciones que sobran** se quitan al aligerar (`--clips=Running,Walking,Acariciar_perro`).
 - **Aligerados** con `herramientas/aligerar-glb.py`: solo la textura de color, a 1K. Pasan de
   unos 7 MB a entre 0,5 y 1,3 MB. Los originales siguen en el historial de git.
