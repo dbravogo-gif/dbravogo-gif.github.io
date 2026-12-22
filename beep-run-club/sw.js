@@ -1,6 +1,6 @@
 // Service worker de Beep Run Club: guarda la app para que abra sin conexión.
 // No hace falta subir VERSION a mano: al publicar se le añade el código del cambio.
-const VERSION = '0.5.2-c619300';
+const VERSION = '0.5.2-10fa6a3';
 const CACHE = `beep-run-club-${VERSION}`;
 
 // Toda la app (atleta y entrenador) en la misma versión, para no mezclar módulos viejos y nuevos
@@ -19,6 +19,11 @@ const ARCHIVOS = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
+  'icons/entrenador-icono.svg',
+  'icons/entrenador-apple-touch-icon.png',
+  'icons/entrenador-icon-192.png',
+  'icons/entrenador-icon-512.png',
+  'icons/entrenador-icon-maskable-512.png',
   'img/logo-texto.svg',
   'img/logo-completo.svg',
   'img/mascota.svg',
@@ -58,6 +63,7 @@ const ARCHIVOS = [
   'src/atleta/instalar.js',
   'entrenador/',
   'entrenador/index.html',
+  'entrenador/manifest.webmanifest',
   'src/entrenador/panel.css',
   'src/entrenador/app.js',
   'src/entrenador/comun.js',
