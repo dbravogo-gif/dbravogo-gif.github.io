@@ -25,6 +25,8 @@ su imagen 2D al lado, con el mismo nombre en `.webp`.
 
 - **Quién lleva cada uno:** `PERSONA_DE` (por id) y los oficios (por el principio del id), en
   `src/arte/personas.ts`. Todos los personajes tienen una (2026-12-22); siluetas, quemados y uniformes, con su material teñido.
+- **Los que no llevan esqueleto** salen de Meshy con los brazos en cruz: `python3 -I herramientas/bajar-brazos.py` se los baja, una vez
+  (2026-12-23). `tests/personas-meshy.test.ts` no deja entrar a nadie con los brazos abiertos.
 - **Las animaciones que sobran** se quitan al aligerar (`--clips=Running,Walking,Acariciar_perro`).
 - **Aligerados** con `herramientas/aligerar-glb.py`: solo la textura de color, a 1K. Pasan de
   unos 7 MB a entre 0,5 y 1,3 MB. Los originales siguen en el historial de git.
