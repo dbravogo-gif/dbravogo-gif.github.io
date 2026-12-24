@@ -5,6 +5,7 @@ import { ordenarSesiones } from '../nucleo/plan.js';
 import { estadoSesion, ESFUERZO } from '../nucleo/registro.js';
 import { etiquetaDia, fechaLarga, sumarDias, lunesDe, DIAS_LARGOS, diaSemana } from '../nucleo/fechas.js';
 import { claveMes, mesDe } from '../nucleo/calendario.js';
+import { resumenObjetivo } from '../nucleo/objetivo.js';
 import { cabecera } from './semana.js';
 
 const ejercicios = (n) => `${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}`;
@@ -24,6 +25,8 @@ export async function pantallaInicio(ctx) {
   );
 
   let sesiones, registros;
+  // Si no se puede leer el objetivo, el inicio sale igual, sin su tarjeta.
+  const pideObjetivo = ctx.almacen.objetivo(atletaId).catch(() => null);
   try {
     // Una semana atrás para avisar de lo que quedó sin valorar, y una adelante para el descanso.
     sesiones = ordenarSesiones(await ctx.almacen.sesionesEntre(atletaId, sumarDias(hoy, -7), sumarDias(hoy, 7)));
@@ -40,7 +43,10 @@ export async function pantallaInicio(ctx) {
   const quedan = sesiones.filter((s) => s.fecha > hoy && s.fecha <= domingo);
   const sinValorar = sesiones.filter((s) => s.fecha < hoy && !registros[s.id]);
 
+  const objetivo = resumenObjetivo(await pideObjetivo, hoy, sesiones, registros);
+
   contenido.replaceChildren(...[
+    objetivo ? tarjetaObjetivo(objetivo) : null,
     ...(deHoy.length ? deHoy.map((s) => tarjetaHoy(ctx, s, registros[s.id])) : [descanso(sesiones, hoy)]),
     sinValorar.length ? avisoSinValorar(ctx, sinValorar) : null,
     accesos(ctx, hoy),
@@ -50,6 +56,24 @@ export async function pantallaInicio(ctx) {
       : h('p', { class: 'descanso' }, 'No queda nada más esta semana.'),
   ].filter(Boolean));
   contenido.removeAttribute('aria-busy');
+}
+
+// Cuánto falta para el objetivo, en qué semana del plan va y lo que lleva de esta.
+function tarjetaObjetivo(o) {
+  const barra = (n) => {
+    const i = h('i', { class: n < o.semana ? 'hecha' : '' });
+    if (n === o.semana && o.hechas) i.style.setProperty('--parte', `${Math.round((o.hechas / o.deLaSemana) * 100)}%`);
+    return i;
+  };
+  return h('section', { class: 'objetivo', 'aria-label': 'Tu plan' },
+    h('div', { class: 'objetivo-cabecera' },
+      h('h2', {}, o.titulo),
+      h('small', {}, o.semana ? `Semana ${o.semana} de ${o.semanas}` : `${o.semanas} ${o.semanas === 1 ? 'semana' : 'semanas'}`)),
+    h('div', { class: 'objetivo-barras', 'aria-hidden': 'true' }, Array.from({ length: o.semanas }, (_, n) => barra(n + 1))),
+    o.empieza ? h('p', {}, o.empieza) : null,
+    o.deLaSemana ? h('p', { class: 'objetivo-puntos' },
+      h('span', { 'aria-hidden': 'true' }, Array.from({ length: o.deLaSemana }, (_, n) => h('i', { class: n < o.hechas ? 'hecha' : '' }))),
+      `${o.hechas} de ${o.deLaSemana} esta semana`) : null);
 }
 
 function tarjetaHoy(ctx, sesion, registro) {

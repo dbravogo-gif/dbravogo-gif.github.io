@@ -4,10 +4,11 @@ import { h, icono, montar, dialogo, confirmar, tostada } from '../comun/ui.js';
 import { rngSeguro } from '../comun/entorno.js';
 import { agruparPorDia } from '../nucleo/plan.js';
 import { ESFUERZO, esDura } from '../nucleo/registro.js';
-import { etiquetaDia, rangoSemana, sumarDias, diferenciaDias } from '../nucleo/fechas.js';
+import { etiquetaDia, rangoSemana, sumarDias, diferenciaDias, fechaLarga } from '../nucleo/fechas.js';
 import { historialCsv, nombreArchivo } from '../nucleo/exportar.js';
 import { cabeceraPanel, pestanas, botonesEnlace, insigniaEsfuerzo, pantallaCargando } from './comun.js';
 import { cambioVigente, diaCorto } from '../nucleo/cambios.js';
+import { DISTANCIAS, proponerObjetivo } from '../nucleo/objetivo.js';
 
 const textoEstado = (a) => (a.archivado ? 'Archivado' : a.activo ? 'Activo' : 'Código desactivado');
 
@@ -106,6 +107,36 @@ async function darDeBaja(ctx, atleta) {
   }
 }
 
+// La tarjeta que ve el atleta al abrir la app sale de aquí. Se propone a partir de su plan.
+async function editarObjetivo(ctx, atleta) {
+  const hoy = ctx.hoy();
+  const previo = atleta.objetivo
+    ?? proponerObjetivo(await ctx.almacen.sesionesEntre(atleta.id, sumarDias(hoy, -56), sumarDias(hoy, 210)));
+  const distancia = h('select', { id: 'obj-distancia', class: 'entrada' },
+    [['', 'Elige'], ...DISTANCIAS.map((d) => [d, d])].map(([v, t]) => h('option', { value: v }, t)));
+  distancia.value = previo.distancia;
+  const inicio = h('input', { id: 'obj-inicio', class: 'entrada', type: 'date', value: previo.inicio });
+  const fecha = h('input', { id: 'obj-fecha', class: 'entrada', type: 'date', value: previo.fecha });
+  const error = h('p', { class: 'error', 'aria-live': 'polite' });
+  const campo = (texto, control) => h('label', { class: 'campo', for: control.id }, h('span', {}, texto), control);
+  const botones = [{ texto: 'Guardar', valor: 'guardar', principal: true }];
+  if (atleta.objetivo) botones.push({ texto: 'Quitar objetivo', valor: 'quitar' });
+  botones.push({ texto: 'Cancelar', valor: null });
+  const r = await dialogo({
+    titulo: `Objetivo de ${atleta.nombre}`,
+    cuerpo: [campo('Distancia', distancia), campo('Empieza el plan', inicio), campo('Día del objetivo', fecha), error],
+    botones,
+    alAceptar: async () => {
+      const res = await ctx.almacen.guardarObjetivo(atleta.id, { distancia: distancia.value, inicio: inicio.value, fecha: fecha.value });
+      if (!res.ok) { error.textContent = res.errores.join(' '); return false; }
+      return true;
+    },
+  });
+  if (r === 'quitar') await ctx.almacen.guardarObjetivo(atleta.id, null);
+  if (r) tostada(r === 'quitar' ? 'Objetivo quitado' : 'Objetivo guardado');
+  return !!r;
+}
+
 export async function pantallaAtleta(ctx, id, lunes) {
   const turno = ctx.turno;
   pantallaCargando(ctx, { etiqueta: 'Volver a atletas', accion: () => ctx.ir('#/atletas') });
@@ -151,6 +182,14 @@ export async function pantallaAtleta(ctx, id, lunes) {
     h('p', { style: { margin: '6px 0 0' } }, h('span', { class: 'codigo-grande', style: { fontSize: '20px' } }, atleta.codigo),
       h('span', { class: 'suave' }, ` · ${atleta.dispositivos} ${atleta.dispositivos === 1 ? 'móvil' : 'móviles'}`)),
     h('div', { class: 'acciones' }, acciones),
+    h('section', { class: 'bloque objetivo-ficha', 'aria-label': 'Objetivo del plan' },
+      h('p', {}, h('b', {}, 'Objetivo: '), atleta.objetivo
+        ? `${atleta.objetivo.distancia}, del ${fechaLarga(atleta.objetivo.inicio)} al ${fechaLarga(atleta.objetivo.fecha)}`
+        : 'sin poner'),
+      h('button', {
+        type: 'button', class: 'boton-mini',
+        onclick: async () => { if (await editarObjetivo(ctx, atleta)) pantallaAtleta(ctx, id, lunes); },
+      }, atleta.objetivo ? 'Cambiar' : 'Poner objetivo')),
     h('nav', { class: 'selector-semana bloque', 'aria-label': 'Semanas' },
       h('button', { type: 'button', class: 'boton-icono', 'aria-label': 'Semana anterior', onclick: () => ctx.ir(`#/atleta/${id}/${sumarDias(lunes, -7)}`) }, icono('atras')),
       h('div', { class: 'rango', 'aria-live': 'polite' }, rangoSemana(lunes),

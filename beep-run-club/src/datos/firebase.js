@@ -10,7 +10,7 @@ import {
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator,
   doc, getDoc, getDocs, getDocFromCache, getDocsFromCache, setDoc, collection, query, where, orderBy, limit,
-  writeBatch, serverTimestamp, getCountFromServer,
+  writeBatch, serverTimestamp, getCountFromServer, updateDoc,
 } from '../../vendor/firebase/firebase-firestore.js';
 import { validarRegistro } from '../nucleo/registro.js';
 import { ordenarSesiones, validarSesion, copiarSemana, copiarSesion, nombresUsados } from '../nucleo/plan.js';
@@ -20,6 +20,7 @@ import { conCambios, cambioVigente, prepararCambio } from '../nucleo/cambios.js'
 import { validarPolitica, publicarPolitica } from '../nucleo/privacidad.js';
 import { politicaPorDefecto } from './textos-privacidad.js';
 import { conCopia } from './copia.js';
+import { validarObjetivo } from '../nucleo/objetivo.js';
 
 const ESPERA_ESCRITURA = 4000; // ms: si el servidor no confirma, la escritura queda en cola (sin conexión)
 
@@ -109,6 +110,20 @@ export function crearAlmacenFirebase(config, { rol = 'atleta' } = {}) {
     },
 
     sesionesEntre: rol === 'atleta' ? sesionesDelAtleta : leerSesiones,
+
+    async objetivo(atletaId) {
+      const a = await leerDoc(ref('atletas', atletaId));
+      return a.exists() ? a.data().objetivo ?? null : null;
+    },
+
+    /** null quita el objetivo. Solo lo puede escribir el entrenador. */
+    async guardarObjetivo(atletaId, objetivo) {
+      if (objetivo === null) { await updateDoc(ref('atletas', atletaId), { objetivo: null }); return { ok: true }; }
+      const v = validarObjetivo(objetivo);
+      if (!v.ok) return v;
+      await updateDoc(ref('atletas', atletaId), { objetivo: v.objetivo });
+      return { ok: true };
+    },
 
     async sesion(atletaId, sid) {
       try {
@@ -401,7 +416,7 @@ export function crearAlmacenFirebase(config, { rol = 'atleta' } = {}) {
     const a = d.data();
     let dispositivos = 0;
     try { dispositivos = (await getCountFromServer(col('codigos', a.codigo, 'dispositivos'))).data().count; } catch { /* sin conexión */ }
-    return { id: d.id, nombre: a.nombre, codigo: a.codigo, activo: !!a.activo, archivado: !!a.archivado, dispositivos };
+    return { id: d.id, nombre: a.nombre, codigo: a.codigo, activo: !!a.activo, archivado: !!a.archivado, objetivo: a.objetivo ?? null, dispositivos };
   }
 
   async function codigoLibre(nombre, rng) {

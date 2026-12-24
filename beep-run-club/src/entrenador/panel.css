@@ -58,3 +58,5 @@ select.entrada { appearance: auto; }
 /* Entrenos que el atleta ha pasado de día */
 .tarjeta.movida { border-style: dashed; }
 .tarjeta .movido { font-weight: 600; color: var(--rojo-texto); }
+.objetivo-ficha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.objetivo-ficha p { margin: 0; }

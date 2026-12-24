@@ -10,6 +10,7 @@ import { validarPolitica, publicarPolitica } from '../nucleo/privacidad.js';
 import { politicaPorDefecto } from './textos-privacidad.js';
 import { lunesDe, diaSemana, sumarDias } from '../nucleo/fechas.js';
 import { conCambios, cambioVigente, prepararCambio } from '../nucleo/cambios.js';
+import { validarObjetivo } from '../nucleo/objetivo.js';
 
 export const CLAVE_DEMO = 'beep_demo_db';
 
@@ -36,6 +37,20 @@ export function crearAlmacenDemo({ almacenamiento, hoy, ahora = () => Date.now()
 
   return {
     tipo: 'demo',
+
+    async objetivo(atletaId) {
+      return copia(leer().atletas[atletaId]?.objetivo ?? null);
+    },
+
+    async guardarObjetivo(atletaId, objetivo) {
+      const db = leer();
+      if (!db.atletas[atletaId]) return { ok: false, errores: ['Ese atleta ya no existe.'] };
+      const v = objetivo === null ? { ok: true, objetivo: null } : validarObjetivo(objetivo);
+      if (!v.ok) return v;
+      db.atletas[atletaId].objetivo = v.objetivo;
+      escribir(db);
+      return { ok: true };
+    },
 
     /**
      * Entrar con un código desde un móvil. `aceptacion` = { version, fecha } de la información de
@@ -143,7 +158,7 @@ export function crearAlmacenDemo({ almacenamiento, hoy, ahora = () => Date.now()
 // Lo que hace el entrenador. En la nube, solo una cuenta de entrenador puede hacerlo.
 function metodosEntrenador({ leer, escribir, copia, ahora }) {
   const resumen = (db, a) => ({
-    id: a.id, nombre: a.nombre, codigo: a.codigo, activo: a.activo, archivado: a.archivado,
+    id: a.id, nombre: a.nombre, codigo: a.codigo, activo: a.activo, archivado: a.archivado, objetivo: a.objetivo ?? null,
     dispositivos: Object.keys(db.dispositivos[a.codigo] ?? {}).length,
   });
   const codigoLibre = (db, nombre, rng) => {
