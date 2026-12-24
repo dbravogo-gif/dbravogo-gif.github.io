@@ -2,16 +2,14 @@
 // intensidad (solo dos colores: suave y exigente) y sin color los días sin sesión.
 
 import { h, icono, montar } from '../comun/ui.js';
-import { guardarLocal } from '../comun/entorno.js';
 import { semanasDelMes, sumarMeses, mesDe, claveMes, tituloMes, colorDia } from '../nucleo/calendario.js';
 import { fechaLarga, lunesDe } from '../nucleo/fechas.js';
-import { cabecera, selectorVista } from './semana.js';
+import { cabecera } from './semana.js';
 
 const LETRAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
 export async function pantallaMes(ctx, mes) {
-  guardarLocal('beep_vista', 'mes');
-  const { atletaId, nombre } = ctx.sesion;
+  const { atletaId } = ctx.sesion;
   const hoy = ctx.hoy();
   const esEste = claveMes(mes) === claveMes(mesDe(hoy));
   const semanas = semanasDelMes(mes);
@@ -32,10 +30,8 @@ export async function pantallaMes(ctx, mes) {
   });
 
   montar(
-    cabecera(ctx),
-    h('h1', { class: 'saludo' }, `Hola, ${nombre.trim().split(/\s+/)[0]}`),
-    ctx.almacen.tipo === 'demo' ? h('p', { class: 'aviso-demo' }, 'Modo demo: datos de ejemplo guardados en este móvil.') : null,
-    selectorVista(ctx, 'mes'),
+    cabecera(ctx, { atras: { etiqueta: 'Volver al inicio', accion: () => ctx.volver('#/') } }),
+    h('h1', { class: 'oculto-visual' }, 'Tu mes'),
     h('nav', { class: 'selector-semana', 'aria-label': 'Meses' },
       h('button', { type: 'button', class: 'boton-icono', 'aria-label': 'Mes anterior', onclick: () => ir(-1) }, icono('atras')),
       h('div', { class: 'rango', 'aria-live': 'polite' }, tituloMes(mes), h('small', {}, esEste ? 'Este mes' : ' ')),

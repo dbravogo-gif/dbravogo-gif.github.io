@@ -54,7 +54,7 @@ function noEncontrada(ctx) {
   montar(cabecera(ctx, { atras: { etiqueta: 'Volver a la semana', accion: () => ctx.volver('#/') } }),
     h('h1', { class: 'saludo' }, 'Esta sesión ya no está'),
     h('p', {}, 'Puede que tu entrenador la haya cambiado. Vuelve a tu semana para ver el plan actualizado.'),
-    h('button', { type: 'button', class: 'boton boton-principal boton-ancho', onclick: () => ctx.ir('#/') }, 'Ver mi semana'));
+    h('button', { type: 'button', class: 'boton boton-principal boton-ancho', onclick: () => ctx.ir('#/semana') }, 'Ver mi semana'));
 }
 
 /**
@@ -394,5 +394,5 @@ export function pantallaHecho(ctx, sid) {
     h('div', { class: 'mascota', role: 'img', 'aria-label': 'La mascota de Beep corriendo con un café' }),
     h('h1', {}, '¡Sesión guardada!'),
     h('p', {}, pendiente ? 'No hay conexión: se enviará a tu entrenador en cuanto tengas cobertura.' : 'Tu entrenador ya puede ver cómo te ha ido.'),
-    h('button', { type: 'button', class: 'boton boton-principal boton-ancho', style: { marginTop: '16px' }, onclick: () => ctx.ir('#/') }, 'Volver a mi semana')));
+    h('button', { type: 'button', class: 'boton boton-principal boton-ancho', style: { marginTop: '16px' }, onclick: () => ctx.ir('#/semana') }, 'Volver a mi semana')));
 }

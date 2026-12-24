@@ -181,6 +181,37 @@ textarea.entrada { min-height: 96px; resize: vertical; }
 .dia.es-hoy .etiqueta { background: var(--sobre-rojo); color: var(--rojo-oscuro); }
 .etiqueta svg.icono { width: 15px; height: 15px; stroke-width: 3; }
 
+/* Inicio */
+.inicio-fecha { margin: 18px 0 2px; }
+.inicio-saludo { font-size: 34px; margin-bottom: 14px; }
+.inicio-titulo { font-size: 20px; margin: 22px 0 8px; }
+.hoy-tarjeta { padding: 20px; margin-bottom: 12px; border-radius: 26px; background: var(--rojo-oscuro); color: var(--sobre-rojo); }
+.hoy-tarjeta h2 { font-size: 36px; margin: 6px 0; }
+.hoy-tarjeta p { margin: 4px 0; }
+.hoy-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.hoy-cabecera .antetitulo { color: var(--sobre-rojo); margin: 0; }
+.hoy-etiquetas { display: flex; gap: 6px; }
+.hoy-tarjeta .etiqueta { background: var(--sobre-rojo); color: var(--rojo-oscuro); }
+.hoy-nota { margin-top: 14px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--sobre-rojo) 35%, transparent); }
+.hoy-nota b { display: block; font: 700 12px/1.6 var(--titular); letter-spacing: 0.08em; text-transform: uppercase; }
+.hoy-tarjeta .boton { margin-top: 16px; background: var(--sobre-rojo); border-color: var(--sobre-rojo); color: var(--rojo-oscuro); }
+.hoy-tarjeta .boton:focus-visible { outline-color: var(--sobre-rojo); }
+.descanso-tarjeta { padding: 22px 20px; margin-bottom: 12px; text-align: center; border: 2px solid var(--rojo); border-radius: 26px; background: var(--superficie); }
+.descanso-tarjeta .mascota { width: 190px; margin-bottom: 12px; }
+.descanso-tarjeta h2 { font-size: 30px; }
+.descanso-tarjeta p { margin: 6px 0 0; color: var(--texto-suave); }
+.aviso-valorar { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; margin-bottom: 12px; padding: 8px 14px; text-align: left; font-weight: 600; border: 0; border-radius: 16px; background: color-mix(in srgb, var(--rojo) 14%, transparent); color: var(--rojo-texto); }
+.accesos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.acceso { min-height: 72px; padding: 12px; border: 2px solid var(--rojo); border-radius: var(--radio); background: var(--superficie); }
+.acceso b { display: block; font: 800 22px/1.2 var(--titular); }
+.acceso small { color: var(--texto-suave); }
+.quedan { list-style: none; margin: 0; padding: 0; }
+.fila-sesion { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 10px; width: 100%; margin-bottom: 8px; padding: 10px 14px; text-align: left; border: 2px solid var(--rojo); border-radius: var(--radio); background: var(--superficie); }
+.fila-dia { text-align: center; font: 700 12px/1.1 var(--titular); color: var(--texto-suave); }
+.fila-dia b { display: block; font-size: 22px; color: var(--texto); }
+.fila-sesion strong { display: block; font: 700 18px/1.2 var(--titular); }
+.fila-sesion small { color: var(--texto-suave); font-size: 14px; }
+
 /* Sesión */
 .nota-entrenador {
   padding: 12px 16px; border-radius: 16px;
@@ -250,7 +281,6 @@ textarea.entrada { min-height: 96px; resize: vertical; }
 .segmentado button[aria-checked="true"] { background: var(--rojo-oscuro); color: var(--sobre-rojo); }
 
 /* Calendario de mes: solo dos colores (suave y exigente) */
-.selector-vista { margin: 12px 0 4px; }
 .mes-letras, .mes-rejilla { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .mes-letras span { text-align: center; font: 700 13px/2 var(--titular); color: var(--texto-suave); }
 .mes-rejilla { touch-action: pan-y; }

@@ -1,6 +1,6 @@
 // Service worker de Beep Run Club: guarda la app para que abra sin conexión.
 // No hace falta subir VERSION a mano: al publicar se le añade el código del cambio.
-const VERSION = '0.5.2-10fa6a3';
+const VERSION = '0.5.2-6613f31';
 const CACHE = `beep-run-club-${VERSION}`;
 
 // Toda la app (atleta y entrenador) en la misma versión, para no mezclar módulos viejos y nuevos
@@ -31,6 +31,7 @@ const ARCHIVOS = [
   'vendor/firebase/firebase-auth.js',
   'vendor/firebase/firebase-firestore.js',
   'src/config.js',
+  'src/atleta/inicio.js',
   'src/version.js',
   'src/comun/estilos.css',
   'src/comun/ui.js',

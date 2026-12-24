@@ -9,6 +9,7 @@ import { hoy, fijarHoy, leerLocal, guardarLocal, borrarLocal, idDispositivo } fr
 import { confirmar, tostada } from '../comun/ui.js';
 import { registrarServiceWorker } from '../comun/registrar-sw.js';
 import { pantallaEntrar } from './entrar.js';
+import { pantallaInicio } from './inicio.js';
 import { pantallaSemana } from './semana.js';
 import { pantallaSesion, pantallaValorar, pantallaHecho } from './sesion.js';
 import { pantallaAjustes } from './ajustes.js';
@@ -151,14 +152,18 @@ function rutear() {
   } else if (seccion === 'privacidad') {
     ctx.pantalla = 'privacidad';
     pantallaPrivacidad(ctx);
-  } else if (seccion === 'mes' || (!seccion && leerLocal('beep_vista') === 'mes')) {
+  } else if (seccion === 'mes') {
     ctx.cache.clear();
     ctx.pantalla = 'mes';
     pantallaMes(ctx, leerMes(id) ?? mesDe(ctx.hoy()));
-  } else {
+  } else if (seccion === 'semana') {
     ctx.cache.clear();
     ctx.pantalla = 'semana';
     pantallaSemana(ctx, esFecha(id) ? lunesDe(id) : ctx.lunesHoy());
+  } else {
+    ctx.cache.clear();
+    ctx.pantalla = 'inicio';
+    pantallaInicio(ctx);
   }
 }
 

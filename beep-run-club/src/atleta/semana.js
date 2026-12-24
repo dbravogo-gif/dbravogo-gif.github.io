@@ -1,7 +1,6 @@
-// Pantalla de la semana: de lunes a domingo, con hoy resaltado.
+// Pantalla de la semana: de lunes a domingo, con hoy resaltado. También la cabecera común.
 
 import { h, icono, montar } from '../comun/ui.js';
-import { guardarLocal } from '../comun/entorno.js';
 import { agruparPorDia } from '../nucleo/plan.js';
 import { estadoSesion, ESFUERZO } from '../nucleo/registro.js';
 import { etiquetaDia, rangoSemana, sumarDias, diferenciaDias, fechaLarga, lunesDe } from '../nucleo/fechas.js';
@@ -14,20 +13,6 @@ export function rutaSemana(ctx, fecha) {
 
 /** Rutas que son el calendario (semana o mes): adonde vuelve «atrás» desde una sesión. */
 export const esRutaCalendario = (r) => r === '#/' || r.startsWith('#/semana') || r.startsWith('#/mes');
-
-/** «Semana | Mes». */
-export function selectorVista(ctx, actual) {
-  const ir = (vista) => {
-    guardarLocal('beep_vista', vista);
-    ctx.ir(vista === 'mes' ? `#/mes/${ctx.hoy().slice(0, 7)}` : '#/semana');
-  };
-  return h('div', { class: 'segmentado selector-vista', role: 'radiogroup', 'aria-label': 'Vista del calendario' },
-    [['semana', 'Semana'], ['mes', 'Mes']].map(([v, t]) => h('button', {
-      type: 'button', role: 'radio', 'aria-checked': String(v === actual), tabindex: v === actual ? '0' : '-1',
-      onclick: () => { if (v !== actual) ir(v); },
-      onkeydown: (e) => { if (['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(e.key)) { e.preventDefault(); ir(actual === 'mes' ? 'semana' : 'mes'); } },
-    }, t)));
-}
 
 export function cabecera(ctx, { atras = null } = {}) {
   return h('header', { class: 'cabecera' },
@@ -47,23 +32,20 @@ function textoSemana(dif) {
 }
 
 export async function pantallaSemana(ctx, lunes) {
-  guardarLocal('beep_vista', 'semana');
-  const { atletaId, nombre } = ctx.sesion;
+  const { atletaId } = ctx.sesion;
   const hoy = ctx.hoy();
   const dif = Math.round(diferenciaDias(ctx.lunesHoy(), lunes) / 7);
   const lista = h('ul', { class: 'dias', 'aria-busy': 'true' }, h('li', { class: 'descanso' }, 'Cargando tu semana…'));
 
   montar(
-    cabecera(ctx),
-    h('h1', { class: 'saludo' }, `Hola, ${nombre.trim().split(/\s+/)[0]}`),
-    ctx.almacen.tipo === 'demo' ? h('p', { class: 'aviso-demo' }, 'Modo demo: datos de ejemplo guardados en este móvil.') : null,
-    selectorVista(ctx, 'semana'),
+    cabecera(ctx, { atras: { etiqueta: 'Volver al inicio', accion: () => ctx.volver('#/') } }),
+    h('h1', { class: 'oculto-visual' }, 'Tu semana'),
     h('nav', { class: 'selector-semana', 'aria-label': 'Semanas' },
       h('button', { type: 'button', class: 'boton-icono', 'aria-label': 'Semana anterior', onclick: () => ctx.ir(`#/semana/${sumarDias(lunes, -7)}`) }, icono('atras')),
       h('div', { class: 'rango', 'aria-live': 'polite' }, rangoSemana(lunes), h('small', {}, textoSemana(dif))),
       h('button', { type: 'button', class: 'boton-icono', 'aria-label': 'Semana siguiente', onclick: () => ctx.ir(`#/semana/${sumarDias(lunes, 7)}`) }, icono('adelante'))),
     dif !== 0 ? h('p', { style: { textAlign: 'center', margin: '0 0 8px' } },
-      h('button', { type: 'button', class: 'boton-texto', onclick: () => ctx.ir('#/') }, 'Volver a esta semana')) : null,
+      h('button', { type: 'button', class: 'boton-texto', onclick: () => ctx.ir('#/semana') }, 'Volver a esta semana')) : null,
     lista,
   );
 
