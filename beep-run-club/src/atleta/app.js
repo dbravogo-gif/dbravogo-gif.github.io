@@ -14,6 +14,7 @@ import { pantallaSemana } from './semana.js';
 import { pantallaSesion, pantallaValorar, pantallaHecho } from './sesion.js';
 import { pantallaAjustes } from './ajustes.js';
 import { pantallaMes } from './mes.js';
+import { pantallaMover } from './mover.js';
 import { pedirPrivacidad, faltaAceptar, aceptacionGuardada, pantallaPrivacidad } from './privacidad.js';
 import { politicaPorDefecto } from '../datos/textos-privacidad.js';
 import { capturarInstalacion, debeOfrecerInstalar, pantallaInstalar } from './instalar.js';
@@ -136,8 +137,9 @@ function rutear() {
   const partes = location.hash.replace(/^#\/?/, '').split('/');
   const [seccion, id, accion] = partes;
   if (seccion === 'sesion' && id) {
-    ctx.pantalla = accion === 'valorar' ? 'valorar' : accion === 'hecho' ? 'hecho' : 'sesion';
+    ctx.pantalla = accion === 'valorar' ? 'valorar' : accion === 'hecho' ? 'hecho' : accion === 'mover' ? 'mover' : 'sesion';
     if (accion === 'valorar') pantallaValorar(ctx, id);
+    else if (accion === 'mover') pantallaMover(ctx, id);
     else if (accion === 'hecho') pantallaHecho(ctx, id);
     else pantallaSesion(ctx, id);
   } else if (seccion === 'ajustes') {

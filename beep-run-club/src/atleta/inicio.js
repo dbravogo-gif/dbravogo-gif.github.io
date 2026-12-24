@@ -65,7 +65,8 @@ function tarjetaHoy(ctx, sesion, registro) {
     h('p', {}, `${ejercicios(sesion.ejercicios.length)}: ${sesion.ejercicios.map((e) => e.nombre).join(' · ')}`),
     registro ? h('p', {}, `Esfuerzo ${registro.esfuerzo} · ${ESFUERZO[registro.esfuerzo]}`) : null,
     sesion.nota ? h('div', { class: 'hoy-nota' }, h('b', {}, 'Tu entrenador'), sesion.nota) : null,
-    h('button', { type: 'button', class: 'boton boton-ancho', onclick: () => ctx.ir(`#/sesion/${sesion.id}`) }, 'Ver entreno'));
+    h('button', { type: 'button', class: 'boton boton-ancho', onclick: () => ctx.ir(`#/sesion/${sesion.id}`) }, 'Ver entreno'),
+    registro ? null : h('button', { type: 'button', class: 'boton-texto hoy-cambiar', onclick: () => ctx.ir(`#/sesion/${sesion.id}/mover`) }, 'Hoy no puedo: cambiar de día'));
 }
 
 function descanso(sesiones, hoy) {

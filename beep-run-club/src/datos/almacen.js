@@ -17,5 +17,5 @@ export async function crearAlmacen({ rol = 'atleta' } = {}) {
     const { crearAlmacenFirebase } = await import('./firebase.js');
     return crearAlmacenFirebase(FIREBASE, { rol });
   }
-  return crearAlmacenDemo({ almacenamiento: localStorage, hoy: hoy() });
+  return crearAlmacenDemo({ almacenamiento: localStorage, hoy: hoy(), rol });
 }

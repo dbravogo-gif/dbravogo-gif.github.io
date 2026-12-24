@@ -212,6 +212,12 @@ textarea.entrada { min-height: 96px; resize: vertical; }
 .fila-sesion strong { display: block; font: 700 18px/1.2 var(--titular); }
 .fila-sesion small { color: var(--texto-suave); font-size: 14px; }
 
+/* Cambiar de día */
+.cambiar-dia p { margin: 0 0 6px; }
+.hoy-tarjeta .hoy-cambiar { display: block; width: 100%; margin-top: 6px; color: var(--sobre-rojo); text-decoration: underline; }
+.mover-enlace { display: block; margin: -6px 0 6px auto; font-size: 15px; text-decoration: underline; }
+.elegir-dia button:disabled { opacity: 0.5; cursor: default; }
+
 /* Sesión */
 .nota-entrenador {
   padding: 12px 16px; border-radius: 16px;

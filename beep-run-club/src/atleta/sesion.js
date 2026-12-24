@@ -5,6 +5,7 @@
 import { h, icono, montar, agregar, grupoRadio } from '../comun/ui.js';
 import { leerLocal, guardarLocal, borrarLocal } from '../comun/entorno.js';
 import { fechaLarga } from '../nucleo/fechas.js';
+import { diaCorto } from '../nucleo/cambios.js';
 import { ESFUERZO, MAX_COMENTARIO } from '../nucleo/registro.js';
 import { CAMPOS, leer, formatearCampo, editarCarrera, estadoCarrera } from '../nucleo/ritmo.js';
 import { cabecera, rutaSemana, esRutaCalendario } from './semana.js';
@@ -149,6 +150,9 @@ export async function pantallaSesion(ctx, sid) {
     cabecera(ctx, { atras: { etiqueta: 'Volver a la semana', accion: () => ctx.volver(rutaSemana(ctx, sesion.fecha), esRutaCalendario) } }),
     h('p', { class: 'antetitulo', style: { marginTop: '20px' } }, fechaLarga(sesion.fecha)),
     h('h1', {}, sesion.titulo),
+    registro ? null : h('div', { class: 'cambiar-dia bloque' },
+      sesion.fechaPlan ? h('p', { class: 'suave' }, `En el plan era el ${diaCorto(sesion.fechaPlan)}.`) : null,
+      h('button', { type: 'button', class: 'boton boton-ancho', onclick: () => ctx.ir(`#/sesion/${sid}/mover`) }, 'Cambiar de día')),
     resumen,
     sesion.nota ? h('div', { class: 'nota-entrenador bloque' }, h('b', {}, 'Nota de tu entrenador'), h('p', { style: { margin: '4px 0 0' } }, sesion.nota)) : null,
     h('section', { class: 'bloque', 'aria-labelledby': 'titulo-ejercicios' },

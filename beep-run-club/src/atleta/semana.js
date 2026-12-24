@@ -4,6 +4,7 @@ import { h, icono, montar } from '../comun/ui.js';
 import { agruparPorDia } from '../nucleo/plan.js';
 import { estadoSesion, ESFUERZO } from '../nucleo/registro.js';
 import { etiquetaDia, rangoSemana, sumarDias, diferenciaDias, fechaLarga, lunesDe } from '../nucleo/fechas.js';
+import { diaCorto } from '../nucleo/cambios.js';
 
 /** La ruta de la semana que contiene esa fecha («#/» si es la actual). */
 export function rutaSemana(ctx, fecha) {
@@ -83,11 +84,17 @@ function tarjeta(ctx, sesion, registro, pasada, prefijoLector) {
     parcial: h('span', { class: 'etiqueta' }, 'A medias'),
     pendiente: pasada ? h('span', { class: 'etiqueta' }, 'Sin valorar') : null,
   }[estado];
-  return h('button', { type: 'button', class: 'tarjeta-sesion', onclick: () => ctx.ir(`#/sesion/${sesion.id}`) },
+  const boton = h('button', { type: 'button', class: 'tarjeta-sesion', onclick: () => ctx.ir(`#/sesion/${sesion.id}`) },
     h('h3', {}, h('span', { class: 'oculto-visual' }, prefijoLector), sesion.titulo),
     h('span', { class: 'meta' },
       h('span', {}, `${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}`),
       sesion.intensidad === 'exigente' ? h('span', { class: 'etiqueta' }, 'Exigente') : null,
       etiquetaEstado,
+      sesion.fechaPlan ? h('span', { class: 'etiqueta' }, `Era el ${diaCorto(sesion.fechaPlan)}`) : null,
       registro ? h('span', {}, `Esfuerzo ${registro.esfuerzo} · ${ESFUERZO[registro.esfuerzo]}`) : null));
+  if (registro) return boton;
+  return [boton, h('button', {
+    type: 'button', class: 'boton-texto mover-enlace', 'aria-label': `Cambiar de día: ${sesion.titulo}`,
+    onclick: () => ctx.ir(`#/sesion/${sesion.id}/mover`),
+  }, 'Cambiar de día')];
 }

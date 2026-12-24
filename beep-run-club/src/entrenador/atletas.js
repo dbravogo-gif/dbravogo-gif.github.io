@@ -7,6 +7,7 @@ import { ESFUERZO, esDura } from '../nucleo/registro.js';
 import { etiquetaDia, rangoSemana, sumarDias, diferenciaDias } from '../nucleo/fechas.js';
 import { historialCsv, nombreArchivo } from '../nucleo/exportar.js';
 import { cabeceraPanel, pestanas, botonesEnlace, insigniaEsfuerzo, pantallaCargando } from './comun.js';
+import { cambioVigente, diaCorto } from '../nucleo/cambios.js';
 
 const textoEstado = (a) => (a.archivado ? 'Archivado' : a.activo ? 'Activo' : 'Código desactivado');
 
@@ -174,7 +175,7 @@ export async function pantallaAtleta(ctx, id, lunes) {
   );
 
   const sesiones = await ctx.almacen.sesionesEntre(id, lunes, sumarDias(lunes, 6));
-  const registros = await ctx.almacen.registros(id, sesiones.map((s) => s.id));
+  const [registros, cambios] = await Promise.all([ctx.almacen.registros(id, sesiones.map((s) => s.id)), ctx.almacen.cambios(id)]);
   if (turno !== ctx.turno) return;
   dias.replaceChildren(...agruparPorDia(sesiones, lunes).map(({ fecha, sesiones: delDia }) => {
     const e = etiquetaDia(fecha);
@@ -187,6 +188,7 @@ export async function pantallaAtleta(ctx, id, lunes) {
         return h('a', { class: `tarjeta${esDura(r) ? ' dura' : ''}`, href: `#/atleta/${id}/sesion/${s.id}` },
           h('div', { class: 'linea1' }, h('h3', {}, s.titulo), r ? insigniaEsfuerzo(r.esfuerzo) : null),
           s.intensidad === 'exigente' ? h('span', { class: 'etiqueta', style: { marginTop: '4px' } }, 'Exigente') : null,
+          cambioVigente(s, cambios[s.id]) ? h('p', { class: 'movido' }, `${atleta.nombre} lo ha pasado al ${diaCorto(cambios[s.id].a)}`) : null,
           h('p', { class: 'suave' }, `${s.ejercicios.length} ${s.ejercicios.length === 1 ? 'ejercicio' : 'ejercicios'} · `,
             r ? `valorada: ${ESFUERZO[r.esfuerzo].toLowerCase()}${r.duros.length ? `, ${r.duros.length} duro${r.duros.length === 1 ? '' : 's'}` : ''}` : 'sin valorar'));
       }));

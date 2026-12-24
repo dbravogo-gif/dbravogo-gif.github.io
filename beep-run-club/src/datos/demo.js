@@ -8,7 +8,8 @@ import { ordenarSesiones, validarSesion, copiarSemana, copiarSesion, nombresUsad
 import { generarCodigo, generarId } from '../nucleo/codigos.js';
 import { validarPolitica, publicarPolitica } from '../nucleo/privacidad.js';
 import { politicaPorDefecto } from './textos-privacidad.js';
-import { lunesDe, diaSemana } from '../nucleo/fechas.js';
+import { lunesDe, diaSemana, sumarDias } from '../nucleo/fechas.js';
+import { conCambios, cambioVigente, prepararCambio } from '../nucleo/cambios.js';
 
 export const CLAVE_DEMO = 'beep_demo_db';
 
@@ -18,7 +19,7 @@ export const CLAVE_DEMO = 'beep_demo_db';
  * @param {string} op.hoy  fecha de hoy, para colocar los datos de ejemplo alrededor
  * @param {() => number} [op.ahora]  reloj en milisegundos (inyectable en las pruebas)
  */
-export function crearAlmacenDemo({ almacenamiento, hoy, ahora = () => Date.now() }) {
+export function crearAlmacenDemo({ almacenamiento, hoy, ahora = () => Date.now(), rol = 'atleta' }) {
   const leer = () => {
     try {
       const t = almacenamiento.getItem(CLAVE_DEMO);
@@ -30,6 +31,8 @@ export function crearAlmacenDemo({ almacenamiento, hoy, ahora = () => Date.now()
   };
   const escribir = (db) => almacenamiento.setItem(CLAVE_DEMO, JSON.stringify(db));
   const copia = (x) => (x == null ? x : structuredClone(x));
+  // El atleta ve sus entrenos en el día al que los ha pasado; el entrenador, el plan tal cual.
+  const vistas = (db, atletaId, sesiones) => (rol === 'atleta' ? conCambios(sesiones, db.cambios?.[atletaId]) : ordenarSesiones(sesiones));
 
   return {
     tipo: 'demo',
@@ -58,12 +61,36 @@ export function crearAlmacenDemo({ almacenamiento, hoy, ahora = () => Date.now()
     },
 
     async sesionesEntre(atletaId, desde, hasta) {
-      const todas = Object.values(leer().sesiones[atletaId] ?? {});
-      return copia(ordenarSesiones(todas.filter((s) => s.fecha >= desde && s.fecha <= hasta)));
+      const db = leer();
+      // Semanas enteras: un cambio puede traer al rango una sesión que en el plan caía fuera.
+      const [ini, fin] = [lunesDe(desde), sumarDias(lunesDe(hasta), 6)];
+      const todas = Object.values(db.sesiones[atletaId] ?? {}).filter((s) => s.fecha >= ini && s.fecha <= fin);
+      return copia(vistas(db, atletaId, todas).filter((s) => s.fecha >= desde && s.fecha <= hasta));
     },
 
     async sesion(atletaId, sid) {
-      return copia(leer().sesiones[atletaId]?.[sid] ?? null);
+      const db = leer();
+      const s = db.sesiones[atletaId]?.[sid];
+      return s ? copia(vistas(db, atletaId, [s])[0]) : null;
+    },
+
+    /** Pasa una sesión sin valorar a otro día de su semana (o la devuelve a su día). */
+    async moverSesion(atletaId, codigo, sid, destino) {
+      const db = leer();
+      if (!db.codigos[codigo]?.activo || db.codigos[codigo].atleta !== atletaId) {
+        return { ok: false, estado: db.codigos[codigo] ? 'desactivado' : 'no-existe', errores: ['Tu código ya no está activo.'] };
+      }
+      const sesion = db.sesiones[atletaId]?.[sid];
+      if (!sesion) return { ok: false, errores: ['Esa sesión ya no existe.'] };
+      if (db.registros[atletaId]?.[sid]) return { ok: false, errores: ['Ya la has valorado: no se puede cambiar de día.'] };
+      const r = prepararCambio(sesion, destino);
+      if (!r.ok) return r;
+      db.cambios ??= {};
+      db.cambios[atletaId] ??= {};
+      if (r.cambio) db.cambios[atletaId][sid] = { ...r.cambio, actualizado: ahora() };
+      else delete db.cambios[atletaId][sid];
+      escribir(db);
+      return { ok: true };
     },
 
     /** Valoraciones de esas sesiones: { [sid]: registro }. */
@@ -77,8 +104,9 @@ export function crearAlmacenDemo({ almacenamiento, hoy, ahora = () => Date.now()
       if (!db.codigos[codigo]?.activo || db.codigos[codigo].atleta !== atletaId) {
         return { ok: false, estado: db.codigos[codigo] ? 'desactivado' : 'no-existe', errores: ['Tu código ya no está activo.'] };
       }
-      const sesion = db.sesiones[atletaId]?.[datos.sesion];
-      if (!sesion) return { ok: false, errores: ['Esa sesión ya no existe.'] };
+      const delPlan = db.sesiones[atletaId]?.[datos.sesion];
+      if (!delPlan) return { ok: false, errores: ['Esa sesión ya no existe.'] };
+      const sesion = vistas(db, atletaId, [delPlan])[0];
       const r = validarRegistro(datos, sesion);
       if (!r.ok) return r;
       db.registros[atletaId][sesion.id] = { ...r.registro, actualizado: ahora() };
@@ -202,6 +230,7 @@ function metodosEntrenador({ leer, escribir, copia, ahora }) {
       delete db.dispositivos[a.codigo];
       delete db.sesiones[id];
       delete db.registros[id];
+      delete db.cambios?.[id];
       delete db.atletas[id];
       escribir(db);
       return { ok: true };
@@ -227,6 +256,7 @@ function metodosEntrenador({ leer, escribir, copia, ahora }) {
       const db = leer();
       delete db.sesiones[atletaId]?.[sid];
       delete db.registros[atletaId]?.[sid];
+      delete db.cambios?.[atletaId]?.[sid];
       escribir(db);
       return { ok: true };
     },
@@ -247,6 +277,26 @@ function metodosEntrenador({ leer, escribir, copia, ahora }) {
       db.sesiones[atletaDestino][nueva.id] = nueva;
       escribir(db);
       return { ok: true, sesion: copia(nueva) };
+    },
+
+    /** Cambios de día de un atleta: { [sid]: { de, a, actualizado } }. */
+    async cambios(atletaId) {
+      return copia(leer().cambios?.[atletaId] ?? {});
+    },
+
+    /** Los cambios de día más recientes de todos los atletas, con su sesión del plan. */
+    async cambiosRecientes(limite = 30) {
+      const db = leer();
+      const lista = [];
+      for (const [atletaId, cambios] of Object.entries(db.cambios ?? {})) {
+        const a = db.atletas[atletaId];
+        if (!a) continue;
+        for (const [sid, cambio] of Object.entries(cambios)) {
+          const s = db.sesiones[atletaId]?.[sid];
+          if (s && cambioVigente(s, cambio)) lista.push({ atleta: { id: a.id, nombre: a.nombre }, sesion: s, cambio });
+        }
+      }
+      return copia(lista.sort((x, y) => (y.cambio.actualizado ?? 0) - (x.cambio.actualizado ?? 0)).slice(0, limite));
     },
 
     /** Ejercicios ya usados con cualquier atleta, para autocompletar. */

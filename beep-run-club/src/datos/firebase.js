@@ -15,7 +15,8 @@ import {
 import { validarRegistro } from '../nucleo/registro.js';
 import { ordenarSesiones, validarSesion, copiarSemana, copiarSesion, nombresUsados } from '../nucleo/plan.js';
 import { generarCodigo, generarId } from '../nucleo/codigos.js';
-import { sumarDias } from '../nucleo/fechas.js';
+import { sumarDias, lunesDe } from '../nucleo/fechas.js';
+import { conCambios, cambioVigente, prepararCambio } from '../nucleo/cambios.js';
 import { validarPolitica, publicarPolitica } from '../nucleo/privacidad.js';
 import { politicaPorDefecto } from './textos-privacidad.js';
 import { conCopia } from './copia.js';
@@ -65,6 +66,22 @@ export function crearAlmacenFirebase(config, { rol = 'atleta' } = {}) {
       return ordenarSesiones(r.docs.map((d) => ({ ...d.data(), id: d.id })));
     } catch (e) { throw sinPermiso(e) ? errorEstado('desactivado') : e; }
   }
+  // Sin cambios que leer (o si las reglas nuevas aún no están pegadas), el plan se ve tal cual.
+  async function leerCambios(atletaId) {
+    try {
+      const c = col('atletas', atletaId, 'cambios');
+      const r = await leer(getDocs(c), () => getDocsFromCache(c));
+      return Object.fromEntries(r.docs.map((d) => [d.id, { ...d.data(), actualizado: aMilis(d.data().actualizado) }]));
+    } catch { return {}; }
+  }
+  // El atleta ve sus entrenos en el día al que los ha pasado.
+  async function sesionesDelAtleta(atletaId, desde, hasta) {
+    // Semanas enteras: un cambio puede traer al rango una sesión que en el plan caía fuera.
+    const [sesiones, cambios] = await Promise.all([
+      leerSesiones(atletaId, lunesDe(desde), sumarDias(lunesDe(hasta), 6)), leerCambios(atletaId),
+    ]);
+    return conCambios(sesiones, cambios).filter((s) => s.fecha >= desde && s.fecha <= hasta);
+  }
   const registroDe = (snap) => (snap.exists() ? { ...snap.data(), actualizado: aMilis(snap.data().actualizado) } : null);
 
   const almacen = {
@@ -91,13 +108,37 @@ export function crearAlmacenFirebase(config, { rol = 'atleta' } = {}) {
       return { ok: true, atleta: { id: a.id, nombre: a.data().nombre } };
     },
 
-    sesionesEntre: leerSesiones,
+    sesionesEntre: rol === 'atleta' ? sesionesDelAtleta : leerSesiones,
 
     async sesion(atletaId, sid) {
       try {
-        const s = await leerDoc(ref('atletas', atletaId, 'sesiones', sid));
-        return s.exists() ? { ...s.data(), id: s.id } : null;
+        const [s, cambios] = await Promise.all([
+          leerDoc(ref('atletas', atletaId, 'sesiones', sid)), rol === 'atleta' ? leerCambios(atletaId) : {},
+        ]);
+        return s.exists() ? conCambios([{ ...s.data(), id: s.id }], cambios)[0] : null;
       } catch (e) { throw sinPermiso(e) ? errorEstado('desactivado') : e; }
+    },
+
+    async moverSesion(atletaId, codigo, sid, destino) {
+      const s = await leerDoc(ref('atletas', atletaId, 'sesiones', sid));
+      if (!s.exists()) return { ok: false, errores: ['Esa sesión ya no existe.'] };
+      if ((await almacen.registros(atletaId, [sid]))[sid]) return { ok: false, errores: ['Ya la has valorado: no se puede cambiar de día.'] };
+      const r = prepararCambio({ ...s.data(), id: sid }, destino);
+      if (!r.ok) return r;
+      await uidAnonimo();
+      const d = ref('atletas', atletaId, 'cambios', sid);
+      let escritura;
+      if (r.cambio) escritura = setDoc(d, { ...r.cambio, actualizado: serverTimestamp() });
+      else { const b = writeBatch(db); b.delete(d); escritura = b.commit(); }
+      let fallo = null;
+      escritura.catch((e) => { fallo = e; });
+      const resultado = await conTiempo(escritura.catch(() => {}), ESPERA_ESCRITURA);
+      if (fallo) {
+        // Un «sin permiso» no siempre es el código: se comprueba antes de cerrar la sesión.
+        const estado = sinPermiso(fallo) ? await almacen.comprobar(codigo).catch(() => 'activo') : 'activo';
+        return { ok: false, estado: estado === 'activo' ? undefined : estado, errores: ['No se ha podido cambiar el día. Avisa a tu entrenador.'] };
+      }
+      return { ok: true, pendiente: resultado === 'pendiente' };
     },
 
     async registros(atletaId, sids) {
@@ -237,7 +278,8 @@ export function crearAlmacenFirebase(config, { rol = 'atleta' } = {}) {
       const [ses, regs, moviles] = await Promise.all([
         getDocs(col('atletas', id, 'sesiones')), getDocs(col('atletas', id, 'registros')), getDocs(col('codigos', codigo, 'dispositivos')),
       ]);
-      const refs = [...ses.docs, ...regs.docs, ...moviles.docs].map((d) => d.ref);
+      const cambios = await getDocs(col('atletas', id, 'cambios')).then((c) => c.docs, () => []);
+      const refs = [...ses.docs, ...regs.docs, ...cambios, ...moviles.docs].map((d) => d.ref);
       for (let i = 0; i < refs.length; i += 400) {
         const b = writeBatch(db);
         refs.slice(i, i + 400).forEach((r) => b.delete(r));
@@ -274,6 +316,10 @@ export function crearAlmacenFirebase(config, { rol = 'atleta' } = {}) {
       b.delete(ref('atletas', atletaId, 'sesiones', sid));
       b.delete(ref('atletas', atletaId, 'registros', sid));
       await b.commit();
+      // Aparte: si fallara (reglas antiguas), la sesión se borra igual.
+      const c = writeBatch(db);
+      c.delete(ref('atletas', atletaId, 'cambios', sid));
+      c.commit().catch(() => {});
       return { ok: true };
     },
 
@@ -292,6 +338,23 @@ export function crearAlmacenFirebase(config, { rol = 'atleta' } = {}) {
       const { id, ...datos } = copiarSesion(s, fecha, () => generarId(rng));
       await setDoc(ref('atletas', atletaDestino, 'sesiones', id), datos);
       return { ok: true, sesion: { ...datos, id } };
+    },
+
+    cambios: leerCambios,
+
+    async cambiosRecientes(limite = 30) {
+      const atletas = await getDocs(col('atletas'));
+      const porAtleta = await Promise.all(atletas.docs.map(async (a) => {
+        const cambios = Object.entries(await leerCambios(a.id));
+        return Promise.all(cambios.map(async ([sid, cambio]) => {
+          const s = await getDoc(ref('atletas', a.id, 'sesiones', sid));
+          const sesion = s.exists() ? { ...s.data(), id: s.id } : null;
+          return sesion && cambioVigente(sesion, cambio) ? { atleta: { id: a.id, nombre: a.data().nombre }, sesion, cambio } : null;
+        }));
+      }));
+      return porAtleta.flat().filter(Boolean)
+        .sort((x, y) => (y.cambio.actualizado ?? 0) - (x.cambio.actualizado ?? 0))
+        .slice(0, limite);
     },
 
     async biblioteca() {
