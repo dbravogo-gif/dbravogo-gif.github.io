@@ -211,8 +211,8 @@ async function arrancar() {
     if (ctx.sesion) ponerCodigoEnUrl(ctx.sesion.codigo);
     rutear();
     if (ctx.sesion) {
-      const estado = await ctx.almacen.comprobar(ctx.sesion.codigo).catch(() => 'sin-conexion');
-      await ctx.siCodigoInvalido(estado);
+      // Sin esperar: con mala cobertura tarda, y hasta que responde no se podría navegar.
+      ctx.almacen.comprobar(ctx.sesion.codigo).then((estado) => ctx.siCodigoInvalido(estado)).catch(() => {});
     }
   }
   window.addEventListener('hashchange', () => {

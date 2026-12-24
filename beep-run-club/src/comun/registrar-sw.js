@@ -17,6 +17,10 @@ export function registrarServiceWorker(ruta) {
       accion: 'Actualizar', duracion: 0, arriba: true, alPulsar: () => { pidioActualizar = true; sw.postMessage({ tipo: 'actualizar' }); },
     });
     if (reg.waiting && navigator.serviceWorker.controller) avisar(reg.waiting);
+    // La app instalada se queda abierta en segundo plano: al volver a ella se busca versión nueva.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') reg.update().catch(() => {});
+    });
     reg.addEventListener('updatefound', () => {
       const nuevo = reg.installing;
       nuevo?.addEventListener('statechange', () => {

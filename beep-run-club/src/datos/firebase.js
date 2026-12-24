@@ -9,7 +9,7 @@ import {
 } from '../../vendor/firebase/firebase-auth.js';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator,
-  doc, getDoc, getDocs, setDoc, collection, query, where, orderBy, limit,
+  doc, getDoc, getDocs, getDocFromCache, getDocsFromCache, setDoc, collection, query, where, orderBy, limit,
   writeBatch, serverTimestamp, getCountFromServer,
 } from '../../vendor/firebase/firebase-firestore.js';
 import { validarRegistro } from '../nucleo/registro.js';
@@ -18,6 +18,7 @@ import { generarCodigo, generarId } from '../nucleo/codigos.js';
 import { sumarDias } from '../nucleo/fechas.js';
 import { validarPolitica, publicarPolitica } from '../nucleo/privacidad.js';
 import { politicaPorDefecto } from './textos-privacidad.js';
+import { conCopia } from './copia.js';
 
 const ESPERA_ESCRITURA = 4000; // ms: si el servidor no confirma, la escritura queda en cola (sin conexión)
 
@@ -48,9 +49,19 @@ export function crearAlmacenFirebase(config, { rol = 'atleta' } = {}) {
     if (!auth.currentUser) await signInAnonymously(auth);
     return auth.currentUser.uid;
   }
+  // El atleta no espera al servidor si el móvil ya lo tiene. El entrenador sí: edita lo que lee y
+  // no puede partir de una copia atrasada.
+  const leer = (red, copia) => (rol === 'atleta' ? conCopia(red, copia) : red);
+  // La copia de un documento que no existe también vale (p. ej. la política sin personalizar).
+  const leerDoc = (r) => leer(getDoc(r), () => getDocFromCache(r));
+
   async function leerSesiones(atletaId, desde, hasta) {
+    const q = query(col('atletas', atletaId, 'sesiones'), where('fecha', '>=', desde), where('fecha', '<=', hasta));
     try {
-      const r = await getDocs(query(col('atletas', atletaId, 'sesiones'), where('fecha', '>=', desde), where('fecha', '<=', hasta)));
+      const r = await leer(getDocs(q), async () => {
+        const local = await getDocsFromCache(q);
+        return local.empty ? null : local;
+      });
       return ordenarSesiones(r.docs.map((d) => ({ ...d.data(), id: d.id })));
     } catch (e) { throw sinPermiso(e) ? errorEstado('desactivado') : e; }
   }
@@ -84,14 +95,18 @@ export function crearAlmacenFirebase(config, { rol = 'atleta' } = {}) {
 
     async sesion(atletaId, sid) {
       try {
-        const s = await getDoc(ref('atletas', atletaId, 'sesiones', sid));
+        const s = await leerDoc(ref('atletas', atletaId, 'sesiones', sid));
         return s.exists() ? { ...s.data(), id: s.id } : null;
       } catch (e) { throw sinPermiso(e) ? errorEstado('desactivado') : e; }
     },
 
     async registros(atletaId, sids) {
       try {
-        const snaps = await Promise.all(sids.map((sid) => getDoc(ref('atletas', atletaId, 'registros', sid))));
+        // Una sesión sin valorar no deja nada en el móvil: la copia se lee de la colección entera.
+        const snaps = await leer(
+          Promise.all(sids.map((sid) => getDoc(ref('atletas', atletaId, 'registros', sid)))),
+          async () => (await getDocsFromCache(col('atletas', atletaId, 'registros'))).docs.filter((d) => sids.includes(d.id)),
+        );
         return Object.fromEntries(snaps.filter((s) => s.exists()).map((s) => [s.id, registroDe(s)]));
       } catch (e) { throw sinPermiso(e) ? errorEstado('desactivado') : e; }
     },
@@ -116,7 +131,7 @@ export function crearAlmacenFirebase(config, { rol = 'atleta' } = {}) {
 
     async politica() {
       try {
-        const s = await getDoc(ref('club', 'politica'));
+        const s = await leerDoc(ref('club', 'politica'));
         return s.exists() ? s.data() : politicaPorDefecto();
       } catch { return politicaPorDefecto(); }
     },
