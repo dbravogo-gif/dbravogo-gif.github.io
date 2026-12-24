@@ -1,14 +1,15 @@
-// Una sesión: ejercicios que se marcan, datos de carrera opcionales, valoración y celebración.
+// Una sesión: ejercicios que se marcan, datos de carrera opcionales y valoración.
 // Antes de valorar, lo marcado se guarda como borrador en el móvil. Después de valorar, cada
 // cambio se guarda en la valoración al momento.
 
 import { h, icono, montar, agregar, grupoRadio } from '../comun/ui.js';
 import { leerLocal, guardarLocal, borrarLocal } from '../comun/entorno.js';
-import { fechaLarga } from '../nucleo/fechas.js';
+import { fechaLarga, lunesDe } from '../nucleo/fechas.js';
 import { diaCorto } from '../nucleo/cambios.js';
 import { ESFUERZO, MAX_COMENTARIO } from '../nucleo/registro.js';
 import { CAMPOS, leer, formatearCampo, editarCarrera, estadoCarrera } from '../nucleo/ritmo.js';
 import { cabecera, rutaSemana, esRutaCalendario } from './semana.js';
+import { celebrar } from './celebracion.js';
 
 const claveBorrador = (ctx, sid) => `beep_borrador_${ctx.sesion.atletaId}_${sid}`;
 
@@ -352,6 +353,10 @@ export async function pantallaValorar(ctx, sid) {
       grupo.scrollIntoView({ block: 'center', behavior: 'smooth' });
       return;
     }
+    // La celebración nace en el botón, y el punto de la semana solo se anima la primera vez.
+    const caja = boton.getBoundingClientRect();
+    const origen = [caja.x + caja.width / 2, caja.y + caja.height / 2];
+    const yaValorada = !!ctx.cache.get(sid)?.registro;
     boton.disabled = true;
     boton.textContent = 'Guardando…';
     const datosR = datosRegistro(sid, { ...borrador, hechos: borrador.completa ? todos : borrador.hechos });
@@ -366,7 +371,7 @@ export async function pantallaValorar(ctx, sid) {
     }
     borrarLocal(claveBorrador(ctx, sid));
     ctx.cache.set(sid, { sesion, registro: r.registro });
-    ctx.ultimoGuardado = { sid, pendiente: !!r.pendiente };
+    ctx.ultimoGuardado = { sid, pendiente: !!r.pendiente, fecha: sesion.fecha, origen, sumaPunto: !yaValorada && lunesDe(sesion.fecha) === ctx.lunesHoy() };
     ctx.ir(`#/sesion/${sid}/hecho`);
   });
 
@@ -391,12 +396,9 @@ export async function pantallaValorar(ctx, sid) {
 }
 
 export function pantallaHecho(ctx, sid) {
-  // Solo se celebra lo que se acaba de guardar (no una dirección escrita a mano).
-  if (ctx.ultimoGuardado?.sid !== sid) { ctx.volver('#/'); return; }
-  const pendiente = ctx.ultimoGuardado.pendiente;
-  montar(h('main', { class: 'celebracion' },
-    h('div', { class: 'mascota', role: 'img', 'aria-label': 'La mascota de Beep corriendo con un café' }),
-    h('h1', {}, '¡Sesión guardada!'),
-    h('p', {}, pendiente ? 'No hay conexión: se enviará a tu entrenador en cuanto tengas cobertura.' : 'Tu entrenador ya puede ver cómo te ha ido.'),
-    h('button', { type: 'button', class: 'boton boton-principal boton-ancho', style: { marginTop: '16px' }, onclick: () => ctx.ir('#/semana') }, 'Volver a mi semana')));
+  // Solo se celebra lo que se acaba de guardar (no una dirección escrita a mano), y una vez.
+  const guardado = ctx.ultimoGuardado;
+  if (guardado?.sid !== sid) { ctx.volver('#/'); return; }
+  ctx.ultimoGuardado = null;
+  celebrar(ctx, guardado);
 }

@@ -287,9 +287,21 @@ textarea.entrada { min-height: 96px; resize: vertical; }
 }
 .chip[aria-pressed="true"] { border-color: var(--rojo-oscuro); background: var(--rojo-oscuro); color: var(--sobre-rojo); font-weight: 600; }
 
-/* Hecho */
-.celebracion { text-align: center; padding-top: 40px; }
-.celebracion .mascota { width: min(78vw, 320px); margin-bottom: 20px; }
+/* Celebración al guardar: capa roja a pantalla completa (ver atleta/celebracion.js) */
+.celebra { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; padding: 24px; overflow: hidden; text-align: center; background: var(--rojo); color: var(--sobre-rojo); }
+.celebra-logo { flex: none; width: min(82vw, 330px); height: min(22vh, 170px); background: var(--sobre-rojo); -webkit-mask: url('../../img/logo-texto.svg') center / contain no-repeat; mask: url('../../img/logo-texto.svg') center / contain no-repeat; }
+.celebra .mascota { width: min(66vw, 260px, 36vh); background-color: var(--sobre-rojo); }
+.celebra h1 { margin: 0; font-size: clamp(30px, 10vw, 42px); }
+.celebra p { margin: 0; font: 700 20px/1.35 var(--titular); }
+.celebra .aro { position: absolute; left: 50%; top: 40%; width: 920px; height: 920px; border: 5px solid var(--sobre-rojo); border-radius: 50%; opacity: 0; pointer-events: none; }
+.chispas { position: fixed; inset: 0; z-index: 55; overflow: hidden; pointer-events: none; }
+.trozo { position: absolute; pointer-events: none; }
+.trozo.crema { background: var(--sobre-rojo); }
+.trozo.tinta { background: #2B2420; }
+.trozo.rojo { background: var(--rojo); }
+.trozo.rojo-oscuro { background: var(--rojo-oscuro); }
+@property --parte { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+.objetivo-barras i.llenando { transition: --parte .45s ease-out; }
 
 /* Ajustes */
 .lista-ajustes { list-style: none; padding: 0; margin: 0; }
