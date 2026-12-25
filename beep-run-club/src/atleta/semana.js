@@ -5,6 +5,7 @@ import { agruparPorDia } from '../nucleo/plan.js';
 import { estadoSesion, ESFUERZO } from '../nucleo/registro.js';
 import { etiquetaDia, rangoSemana, sumarDias, diferenciaDias, fechaLarga, lunesDe } from '../nucleo/fechas.js';
 import { diaCorto } from '../nucleo/cambios.js';
+import { nombreDeporte, textoDuracion, DIAS_ATRAS } from '../nucleo/actividad.js';
 
 /** La ruta de la semana que contiene esa fecha («#/» si es la actual). */
 export function rutaSemana(ctx, fecha) {
@@ -51,6 +52,8 @@ export async function pantallaSemana(ctx, lunes) {
   );
 
   let sesiones, registros;
+  const pideLibres = ctx.almacen.actividadesLibres(atletaId).catch(() => false);
+  const pideActividades = ctx.almacen.actividades(atletaId, lunes, sumarDias(lunes, 6)).catch(() => []);
   try {
     sesiones = await ctx.almacen.sesionesEntre(atletaId, lunes, sumarDias(lunes, 6));
     registros = await ctx.almacen.registros(atletaId, sesiones.map((s) => s.id));
@@ -60,6 +63,10 @@ export async function pantallaSemana(ctx, lunes) {
     return;
   }
 
+  const libres = await pideLibres;
+  const actividades = libres ? await pideActividades : [];
+  const desde = sumarDias(hoy, -DIAS_ATRAS);
+
   const dias = agruparPorDia(sesiones, lunes).map(({ fecha, sesiones: delDia }) => {
     const e = etiquetaDia(fecha);
     const esHoy = fecha === hoy;
@@ -68,7 +75,15 @@ export async function pantallaSemana(ctx, lunes) {
       h('div', {},
         delDia.length === 0
           ? h('p', { class: 'descanso' }, h('span', { class: 'oculto-visual' }, `${esHoy ? 'Hoy, ' : ''}${fechaLarga(fecha)}: `), 'Descanso')
-          : delDia.map((s) => tarjeta(ctx, s, registros[s.id], fecha < hoy, `${esHoy ? 'Hoy, ' : ''}${fechaLarga(fecha)}: `))));
+          : delDia.map((s) => tarjeta(ctx, s, registros[s.id], fecha < hoy, `${esHoy ? 'Hoy, ' : ''}${fechaLarga(fecha)}: `)),
+        actividades.filter((a) => a.fecha === fecha).map((a) => h('button', {
+          type: 'button', class: 'actividad-semana', onclick: () => ctx.ir(`#/actividad/${a.id}`),
+        }, h('b', {}, nombreDeporte(a)), ` · ${textoDuracion(a.minutos)}`)),
+        // Solo lo ya hecho: hoy y los días pasados.
+        libres && fecha <= hoy && fecha >= desde ? h('button', {
+          type: 'button', class: 'boton-texto anadir-dia', 'aria-label': `Añadir actividad el ${fechaLarga(fecha)}`,
+          onclick: () => ctx.ir(`#/actividad/nueva/${fecha}`),
+        }, '+ Actividad') : null));
   });
   lista.replaceChildren(...dias);
   lista.removeAttribute('aria-busy');

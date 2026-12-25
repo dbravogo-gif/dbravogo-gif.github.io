@@ -21,6 +21,7 @@ import { validarPolitica, publicarPolitica } from '../nucleo/privacidad.js';
 import { politicaPorDefecto } from './textos-privacidad.js';
 import { conCopia } from './copia.js';
 import { validarObjetivo } from '../nucleo/objetivo.js';
+import { validarActividad, ordenarActividades } from '../nucleo/actividad.js';
 
 const ESPERA_ESCRITURA = 4000; // ms: si el servidor no confirma, la escritura queda en cola (sin conexión)
 
@@ -75,6 +76,26 @@ export function crearAlmacenFirebase(config, { rol = 'atleta' } = {}) {
       return Object.fromEntries(r.docs.map((d) => [d.id, { ...d.data(), actualizado: aMilis(d.data().actualizado) }]));
     } catch { return {}; }
   }
+  // Las actividades libres. Con las reglas antiguas aún pegadas, no hay ninguna.
+  const actividadDe = (d) => ({ ...d.data(), id: d.id, actualizado: aMilis(d.data().actualizado) });
+  async function leerActividades(atletaId, desde, hasta) {
+    const q = query(col('atletas', atletaId, 'actividades'), where('fecha', '>=', desde), where('fecha', '<=', hasta));
+    try {
+      const r = await leer(getDocs(q), () => getDocsFromCache(q));
+      return ordenarActividades(r.docs.map(actividadDe));
+    } catch (e) { if (sinPermiso(e)) return []; throw e; }
+  }
+  // Escribe o borra una actividad sin esperar más de la cuenta: sin cobertura queda en cola.
+  async function escribirActividad(codigo, escritura) {
+    let fallo = null;
+    escritura.catch((e) => { fallo = e; });
+    const resultado = await conTiempo(escritura.catch(() => {}), ESPERA_ESCRITURA);
+    if (fallo) {
+      const estado = sinPermiso(fallo) ? await almacen.comprobar(codigo).catch(() => 'activo') : 'activo';
+      return { ok: false, estado: estado === 'activo' ? undefined : estado, errores: ['No se ha podido guardar. Avisa a tu entrenador.'] };
+    }
+    return { ok: true, pendiente: resultado === 'pendiente' };
+  }
   // El atleta ve sus entrenos en el día al que los ha pasado.
   async function sesionesDelAtleta(atletaId, desde, hasta) {
     // Semanas enteras: un cambio puede traer al rango una sesión que en el plan caía fuera.
@@ -110,6 +131,18 @@ export function crearAlmacenFirebase(config, { rol = 'atleta' } = {}) {
     },
 
     sesionesEntre: rol === 'atleta' ? sesionesDelAtleta : leerSesiones,
+
+    /** El entrenador decide atleta por atleta quién puede apuntar actividades libres. */
+    async actividadesLibres(atletaId) {
+      const a = await leerDoc(ref('atletas', atletaId));
+      return a.exists() && a.data().actividadesLibres === true;
+    },
+
+    /** Solo lo puede escribir el entrenador. */
+    async permitirActividades(atletaId, si) {
+      await updateDoc(ref('atletas', atletaId), { actividadesLibres: !!si });
+      return { ok: true };
+    },
 
     async objetivo(atletaId) {
       const a = await leerDoc(ref('atletas', atletaId));
@@ -183,6 +216,31 @@ export function crearAlmacenFirebase(config, { rol = 'atleta' } = {}) {
       const resultado = await conTiempo(escritura.catch(() => {}), ESPERA_ESCRITURA);
       if (fallo) return sinPermiso(fallo) ? { ok: false, estado: 'desactivado', errores: ['Tu código ya no está activo.'] } : { ok: false, errores: ['No se ha podido guardar.'] };
       return { ok: true, pendiente: resultado === 'pendiente', registro: { ...r.registro, actualizado: Date.now() } };
+    },
+
+    actividades: leerActividades,
+
+    async guardarActividad(atletaId, codigo, datos, dia) {
+      const r = validarActividad(datos, dia);
+      if (!r.ok) return r;
+      await uidAnonimo();
+      return escribirActividad(codigo, setDoc(ref('atletas', atletaId, 'actividades', datos.id), { ...r.actividad, actualizado: serverTimestamp() }));
+    },
+
+    async borrarActividad(atletaId, codigo, id) {
+      await uidAnonimo();
+      const b = writeBatch(db);
+      b.delete(ref('atletas', atletaId, 'actividades', id));
+      return escribirActividad(codigo, b.commit());
+    },
+
+    async actividadesRecientes(limite = 30) {
+      const atletas = await getDocs(col('atletas'));
+      const porAtleta = await Promise.all(atletas.docs.map(async (a) => {
+        const r = await getDocs(query(col('atletas', a.id, 'actividades'), orderBy('actualizado', 'desc'), limit(10))).then((x) => x.docs, () => []);
+        return r.map((d) => ({ atleta: { id: a.id, nombre: a.data().nombre }, actividad: actividadDe(d) }));
+      }));
+      return porAtleta.flat().sort((x, y) => (y.actividad.actualizado ?? 0) - (x.actividad.actualizado ?? 0)).slice(0, limite);
     },
 
     async politica() {
@@ -294,7 +352,8 @@ export function crearAlmacenFirebase(config, { rol = 'atleta' } = {}) {
         getDocs(col('atletas', id, 'sesiones')), getDocs(col('atletas', id, 'registros')), getDocs(col('codigos', codigo, 'dispositivos')),
       ]);
       const cambios = await getDocs(col('atletas', id, 'cambios')).then((c) => c.docs, () => []);
-      const refs = [...ses.docs, ...regs.docs, ...cambios, ...moviles.docs].map((d) => d.ref);
+      const actividades = await getDocs(col('atletas', id, 'actividades')).then((c) => c.docs, () => []);
+      const refs = [...ses.docs, ...regs.docs, ...cambios, ...actividades, ...moviles.docs].map((d) => d.ref);
       for (let i = 0; i < refs.length; i += 400) {
         const b = writeBatch(db);
         refs.slice(i, i + 400).forEach((r) => b.delete(r));
@@ -310,7 +369,9 @@ export function crearAlmacenFirebase(config, { rol = 'atleta' } = {}) {
     async todoDelAtleta(id) {
       const a = await getDoc(ref('atletas', id));
       const [ses, regs] = await Promise.all([getDocs(col('atletas', id, 'sesiones')), getDocs(col('atletas', id, 'registros'))]);
+      const actividades = await getDocs(col('atletas', id, 'actividades')).then((c) => c.docs.map(actividadDe), () => []);
       return {
+        actividades,
         atleta: { ...a.data(), id },
         sesiones: ses.docs.map((d) => ({ ...d.data(), id: d.id })),
         registros: Object.fromEntries(regs.docs.map((d) => [d.id, registroDe(d)])),
@@ -416,7 +477,7 @@ export function crearAlmacenFirebase(config, { rol = 'atleta' } = {}) {
     const a = d.data();
     let dispositivos = 0;
     try { dispositivos = (await getCountFromServer(col('codigos', a.codigo, 'dispositivos'))).data().count; } catch { /* sin conexión */ }
-    return { id: d.id, nombre: a.nombre, codigo: a.codigo, activo: !!a.activo, archivado: !!a.archivado, objetivo: a.objetivo ?? null, dispositivos };
+    return { id: d.id, nombre: a.nombre, codigo: a.codigo, activo: !!a.activo, archivado: !!a.archivado, objetivo: a.objetivo ?? null, actividadesLibres: a.actividadesLibres === true, dispositivos };
   }
 
   async function codigoLibre(nombre, rng) {

@@ -11,6 +11,7 @@ import { politicaPorDefecto } from './textos-privacidad.js';
 import { lunesDe, diaSemana, sumarDias } from '../nucleo/fechas.js';
 import { conCambios, cambioVigente, prepararCambio } from '../nucleo/cambios.js';
 import { validarObjetivo } from '../nucleo/objetivo.js';
+import { validarActividad, ordenarActividades } from '../nucleo/actividad.js';
 
 export const CLAVE_DEMO = 'beep_demo_db';
 
@@ -37,6 +38,19 @@ export function crearAlmacenDemo({ almacenamiento, hoy, ahora = () => Date.now()
 
   return {
     tipo: 'demo',
+
+    /** El entrenador decide atleta por atleta quién puede apuntar actividades libres. */
+    async actividadesLibres(atletaId) {
+      return leer().atletas[atletaId]?.actividadesLibres === true;
+    },
+
+    async permitirActividades(atletaId, si) {
+      const db = leer();
+      if (!db.atletas[atletaId]) return { ok: false, errores: ['Ese atleta ya no existe.'] };
+      db.atletas[atletaId].actividadesLibres = !!si;
+      escribir(db);
+      return { ok: true };
+    },
 
     async objetivo(atletaId) {
       return copia(leer().atletas[atletaId]?.objetivo ?? null);
@@ -130,6 +144,37 @@ export function crearAlmacenDemo({ almacenamiento, hoy, ahora = () => Date.now()
     },
 
 
+    async actividades(atletaId, desde, hasta) {
+      const todas = Object.values(leer().actividades?.[atletaId] ?? {});
+      return copia(ordenarActividades(todas.filter((a) => a.fecha >= desde && a.fecha <= hasta)));
+    },
+
+    /** Crea o corrige: el `id` lo pone quien llama. */
+    async guardarActividad(atletaId, codigo, datos, dia = hoy) {
+      const db = leer();
+      if (!db.codigos[codigo]?.activo || db.codigos[codigo].atleta !== atletaId) {
+        return { ok: false, estado: db.codigos[codigo] ? 'desactivado' : 'no-existe', errores: ['Tu código ya no está activo.'] };
+      }
+      if (leer().atletas[atletaId]?.actividadesLibres !== true) return { ok: false, errores: ['Tu entrenador no tiene activadas las actividades.'] };
+      const r = validarActividad(datos, dia);
+      if (!r.ok) return r;
+      db.actividades ??= {};
+      db.actividades[atletaId] ??= {};
+      db.actividades[atletaId][datos.id] = { ...r.actividad, id: datos.id, actualizado: ahora() };
+      escribir(db);
+      return { ok: true };
+    },
+
+    async borrarActividad(atletaId, codigo, id) {
+      const db = leer();
+      if (!db.codigos[codigo]?.activo || db.codigos[codigo].atleta !== atletaId) {
+        return { ok: false, estado: db.codigos[codigo] ? 'desactivado' : 'no-existe', errores: ['Tu código ya no está activo.'] };
+      }
+      delete db.actividades?.[atletaId]?.[id];
+      escribir(db);
+      return { ok: true };
+    },
+
     /** La política de protección de datos vigente (la original si el entrenador no la ha cambiado). */
     async politica() {
       return copia(leer().politica ?? politicaPorDefecto());
@@ -158,7 +203,7 @@ export function crearAlmacenDemo({ almacenamiento, hoy, ahora = () => Date.now()
 // Lo que hace el entrenador. En la nube, solo una cuenta de entrenador puede hacerlo.
 function metodosEntrenador({ leer, escribir, copia, ahora }) {
   const resumen = (db, a) => ({
-    id: a.id, nombre: a.nombre, codigo: a.codigo, activo: a.activo, archivado: a.archivado, objetivo: a.objetivo ?? null,
+    id: a.id, nombre: a.nombre, codigo: a.codigo, activo: a.activo, archivado: a.archivado, objetivo: a.objetivo ?? null, actividadesLibres: a.actividadesLibres === true,
     dispositivos: Object.keys(db.dispositivos[a.codigo] ?? {}).length,
   });
   const codigoLibre = (db, nombre, rng) => {
@@ -246,6 +291,7 @@ function metodosEntrenador({ leer, escribir, copia, ahora }) {
       delete db.sesiones[id];
       delete db.registros[id];
       delete db.cambios?.[id];
+      delete db.actividades?.[id];
       delete db.atletas[id];
       escribir(db);
       return { ok: true };
@@ -253,7 +299,7 @@ function metodosEntrenador({ leer, escribir, copia, ahora }) {
 
     async todoDelAtleta(id) {
       const db = leer();
-      return copia({ atleta: db.atletas[id], sesiones: Object.values(db.sesiones[id] ?? {}), registros: db.registros[id] ?? {} });
+      return copia({ atleta: db.atletas[id], sesiones: Object.values(db.sesiones[id] ?? {}), registros: db.registros[id] ?? {}, actividades: Object.values(db.actividades?.[id] ?? {}) });
     },
 
     async guardarSesion(atletaId, sesion) {
@@ -292,6 +338,16 @@ function metodosEntrenador({ leer, escribir, copia, ahora }) {
       db.sesiones[atletaDestino][nueva.id] = nueva;
       escribir(db);
       return { ok: true, sesion: copia(nueva) };
+    },
+
+    /** Las últimas actividades libres de todos los atletas. */
+    async actividadesRecientes(limite = 30) {
+      const db = leer();
+      const lista = Object.entries(db.actividades ?? {}).flatMap(([atletaId, m]) => {
+        const a = db.atletas[atletaId];
+        return a ? Object.values(m).map((actividad) => ({ atleta: { id: a.id, nombre: a.nombre }, actividad })) : [];
+      });
+      return copia(lista.sort((x, y) => y.actividad.actualizado - x.actividad.actualizado).slice(0, limite));
     },
 
     /** Cambios de día de un atleta: { [sid]: { de, a, actualizado } }. */
