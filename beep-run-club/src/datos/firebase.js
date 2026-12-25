@@ -438,6 +438,17 @@ export function crearAlmacenFirebase(config, { rol = 'atleta' } = {}) {
       return s.exists() ? (s.data().ejercicios ?? []) : [];
     },
 
+    /** Lo que el entrenador ha quitado de Novedades. Vale para todos sus móviles y ordenadores. */
+    async novedadesQuitadas() {
+      const s = await getDoc(ref('club', 'novedades'));
+      return s.exists() ? s.data() : { hasta: 0, ocultas: [] };
+    },
+
+    async guardarNovedadesQuitadas(quitadas) {
+      await conTiempo(setDoc(ref('club', 'novedades'), quitadas), ESPERA_ESCRITURA);
+      return { ok: true };
+    },
+
     /** Las últimas valoraciones de cada atleta, juntas. Sin índices de grupo: nada que crear a mano. */
     async novedades(limite = 30) {
       const atletas = await getDocs(col('atletas'));

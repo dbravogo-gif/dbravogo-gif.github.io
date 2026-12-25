@@ -396,6 +396,17 @@ function metodosEntrenador({ leer, escribir, copia, ahora }) {
       return { aceptada, total: activos.length, version };
     },
 
+    async novedadesQuitadas() {
+      return copia(leer().novedadesQuitadas ?? { hasta: 0, ocultas: [] });
+    },
+
+    async guardarNovedadesQuitadas(quitadas) {
+      const db = leer();
+      db.novedadesQuitadas = copia(quitadas);
+      escribir(db);
+      return { ok: true };
+    },
+
     /** Las valoraciones más recientes de todos los atletas, con su sesión. */
     async novedades(limite = 30) {
       const db = leer();

@@ -24,3 +24,11 @@ export function mensajeCelebracion({ nombre, sid, sesiones = [], registros = {},
   if (pendiente) linea = 'Sin conexión: se enviará cuando tengas cobertura.';
   return { titulo, linea };
 }
+
+export function mensajeActividad({ nombre, deporte, pendiente = false }) {
+  const corto = String(nombre ?? '').trim().split(/\s+/)[0];
+  return {
+    titulo: `¡Buen entrenamiento${corto ? `, ${corto}` : ''}!`,
+    linea: pendiente ? 'Sin conexión: se enviará cuando tengas cobertura.' : `${deporte} apuntado. ¡Sigue así!`,
+  };
+}

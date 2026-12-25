@@ -302,7 +302,8 @@ div:not(.todos) > .deportes button:nth-child(n+9):not(:last-child) { display: no
 
 /* Celebración al guardar: capa roja a pantalla completa (ver atleta/celebracion.js) */
 .celebra { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; padding: 24px; overflow: hidden; text-align: center; background: var(--rojo); color: var(--sobre-rojo); }
-.celebra-logo { flex: none; width: min(82vw, 330px); height: min(22vh, 170px); background: var(--sobre-rojo); -webkit-mask: url('../../img/logo-texto.svg') center / contain no-repeat; mask: url('../../img/logo-texto.svg') center / contain no-repeat; }
+.celebra-logo { flex: none; width: min(82vw, 330px); height: min(22vh, 170px); overflow: visible; color: var(--sobre-rojo); fill: currentColor; }
+.celebra-logo path { transform-box: fill-box; transform-origin: center bottom; }
 .celebra .mascota { width: min(66vw, 260px, 36vh); background-color: var(--sobre-rojo); }
 .celebra h1 { margin: 0; font-size: clamp(30px, 10vw, 42px); }
 .celebra p { margin: 0; font: 700 20px/1.35 var(--titular); }
@@ -311,6 +312,10 @@ div:not(.todos) > .deportes button:nth-child(n+9):not(:last-child) { display: no
 .trozo { position: absolute; pointer-events: none; }
 .trozo.crema { background: var(--sobre-rojo); }
 .trozo.tinta { background: #2B2420; }
+.trozo.claro { background: #FF7A6B; }
+.destello { position: absolute; pointer-events: none; opacity: 0; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+.destello.crema { background: var(--sobre-rojo); }
+.destello.claro { background: #FF7A6B; }
 .trozo.rojo { background: var(--rojo); }
 .trozo.rojo-oscuro { background: var(--rojo-oscuro); }
 @property --parte { syntax: '<percentage>'; inherits: false; initial-value: 0%; }

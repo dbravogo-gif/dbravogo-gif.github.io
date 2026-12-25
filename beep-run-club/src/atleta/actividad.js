@@ -4,8 +4,9 @@ import { h, montar, grupoRadio, confirmar, tostada } from '../comun/ui.js';
 import { rngSeguro } from '../comun/entorno.js';
 import { generarId } from '../nucleo/codigos.js';
 import { sumarDias, esFecha } from '../nucleo/fechas.js';
-import { DEPORTES, PRINCIPALES, DIAS_ATRAS, DIAS_DELANTE, MAX_MINUTOS, MAX_NOMBRE, CON_DISTANCIA, textoRitmo } from '../nucleo/actividad.js';
+import { DEPORTES, PRINCIPALES, DIAS_ATRAS, DIAS_DELANTE, MAX_MINUTOS, MAX_NOMBRE, CON_DISTANCIA, textoRitmo, nombreDeporte } from '../nucleo/actividad.js';
 import { leerTiempo, formatearTiempo } from '../nucleo/ritmo.js';
+import { celebrar } from './celebracion.js';
 import { cabecera, esRutaCalendario } from './semana.js';
 
 const RAPIDOS = [30, 45, 60, 90];
@@ -133,9 +134,13 @@ export async function pantallaActividad(ctx, id, dia) {
       class: 'pila', novalidate: true,
       onsubmit: async (e) => {
         e.preventDefault();
+        // La celebración nace en el botón. Solo al apuntarla, no al corregirla.
+        const caja = boton.getBoundingClientRect();
+        const origen = [caja.x + caja.width / 2, caja.y + caja.height / 2];
         boton.disabled = true;
         const r = await ctx.almacen.guardarActividad(atletaId, codigo, actividad, hoy).catch(fallo);
         boton.disabled = false;
+        if (r.ok && !previa) { celebrar(ctx, { deporte: nombreDeporte(actividad), pendiente: !!r.pendiente, origen, volver: salir }); return; }
         hecho(r, 'Actividad guardada');
       },
     },

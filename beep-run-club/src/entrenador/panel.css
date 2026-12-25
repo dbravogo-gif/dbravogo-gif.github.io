@@ -60,3 +60,10 @@ select.entrada { appearance: auto; }
 .tarjeta .movido { font-weight: 600; color: var(--rojo-texto); }
 .objetivo-ficha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .objetivo-ficha p { margin: 0; }
+
+/* Novedades: la cruz para quitar cada una */
+.con-quitar { position: relative; }
+.con-quitar > .tarjeta .linea1 { padding-right: 44px; }
+.con-quitar > .quitar { position: absolute; top: 6px; right: 6px; }
+.quitar-todas { display: block; margin-left: auto; }
+.quitar-todas[hidden] { display: none; }
