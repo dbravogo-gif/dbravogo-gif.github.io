@@ -13,10 +13,17 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-    <script type="module" crossorigin src="./assets/index-CieG2Lkw.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DwYSL6Af.css">
+    <script type="module" crossorigin src="./assets/index-CnZdH6qC.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CidYBZ_q.css">
   </head>
   <body>
     <canvas id="lienzo" aria-label="Six-seven islands"></canvas>
+    <!-- La pantalla de carga: se ve antes de que llegue nada más (la quita main.ts). Como la portada, para que no salte. -->
+    <div id="carga" role="status">
+      <style>#carga{z-index:40;color:#3b2a20;text-align:center;background:linear-gradient(#ffd8b0,#fff6ea);flex-direction:column;justify-content:center;align-items:center;gap:22px;font:700 17px/1.3 system-ui,-apple-system,Segoe UI,sans-serif;display:flex;position:fixed;inset:0}#carga[hidden]{display:none}#carga h1{color:#ff6b6b;letter-spacing:-.02em;text-shadow:0 4px #fff;margin:0;font-size:56px;font-weight:900;line-height:1}#carga div{background:#3b2a2024;border-radius:4px;width:240px;height:8px;overflow:hidden}#carga i{background:#ff6b6b;border-radius:4px;width:0;height:100%;transition:width .25s;display:block}@media (max-width:480px){#carga h1{font-size:40px}}</style>
+      <h1>Six-seven islands</h1>
+      <div><i></i></div>
+    </div>
+    <p id="sin-red" role="status" hidden>Sin conexión: esperando a que vuelva…</p>
   </body>
 </html>
