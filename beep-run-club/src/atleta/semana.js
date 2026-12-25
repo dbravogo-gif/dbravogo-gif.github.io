@@ -5,7 +5,7 @@ import { agruparPorDia } from '../nucleo/plan.js';
 import { estadoSesion, ESFUERZO } from '../nucleo/registro.js';
 import { etiquetaDia, rangoSemana, sumarDias, diferenciaDias, fechaLarga, lunesDe } from '../nucleo/fechas.js';
 import { diaCorto } from '../nucleo/cambios.js';
-import { nombreDeporte, textoDuracion, DIAS_ATRAS, DIAS_DELANTE } from '../nucleo/actividad.js';
+import { nombreDeporte, textoResumen, DIAS_ATRAS, DIAS_DELANTE } from '../nucleo/actividad.js';
 
 /** La ruta de la semana que contiene esa fecha («#/» si es la actual). */
 export function rutaSemana(ctx, fecha) {
@@ -79,7 +79,7 @@ export async function pantallaSemana(ctx, lunes) {
           : delDia.map((s) => tarjeta(ctx, s, registros[s.id], fecha < hoy, `${esHoy ? 'Hoy, ' : ''}${fechaLarga(fecha)}: `)),
         actividades.filter((a) => a.fecha === fecha).map((a) => h('button', {
           type: 'button', class: 'actividad-semana', onclick: () => ctx.ir(`#/actividad/${a.id}`),
-        }, h('b', {}, nombreDeporte(a)), ` · ${textoDuracion(a.minutos)}`)),
+        }, h('b', {}, nombreDeporte(a)), ` · ${textoResumen(a)}`)),
         // Cualquier día, tenga o no entreno del plan.
         libres && fecha >= desde && fecha <= limite ? h('button', {
           type: 'button', class: 'boton-texto anadir-dia', 'aria-label': `Añadir actividad el ${fechaLarga(fecha)}`,

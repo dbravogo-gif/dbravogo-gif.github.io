@@ -2,7 +2,7 @@
 // intensidad (solo dos colores: suave y exigente) y sin color los días sin sesión.
 
 import { h, icono, montar, dialogo } from '../comun/ui.js';
-import { nombreDeporte, textoDuracion } from '../nucleo/actividad.js';
+import { nombreDeporte, textoResumen } from '../nucleo/actividad.js';
 import { semanasDelMes, sumarMeses, mesDe, claveMes, tituloMes, colorDia } from '../nucleo/calendario.js';
 import { fechaLarga, lunesDe } from '../nucleo/fechas.js';
 import { cabecera } from './semana.js';
@@ -91,7 +91,7 @@ async function abrirDia(ctx, fecha, delDia, hechas) {
     titulo: fechaLarga(fecha),
     botones: [
       ...delDia.map((s) => ({ texto: `Ver entreno: ${s.titulo}`, valor: `#/sesion/${s.id}`, principal: true })),
-      ...hechas.map((a) => ({ texto: `${nombreDeporte(a)} · ${textoDuracion(a.minutos)}`, valor: `#/actividad/${a.id}` })),
+      ...hechas.map((a) => ({ texto: `${nombreDeporte(a)} · ${textoResumen(a)}`, valor: `#/actividad/${a.id}` })),
       { texto: 'Añadir actividad', valor: nueva },
       { texto: 'Cancelar', valor: null },
     ],

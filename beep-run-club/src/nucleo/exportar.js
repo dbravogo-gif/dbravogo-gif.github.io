@@ -4,7 +4,7 @@
 import { ESFUERZO } from './registro.js';
 import { formatearDistancia, formatearTiempo, formatearRitmo } from './ritmo.js';
 import { ordenarSesiones } from './plan.js';
-import { nombreDeporte } from './actividad.js';
+import { nombreDeporte, textoResumen } from './actividad.js';
 
 const COLUMNAS = ['Fecha', 'Sesión', 'Intensidad', 'Ejercicios', 'Hechos', 'Esfuerzo', 'Demasiado duros', 'Carrera', 'Comentario', 'Strava'];
 
@@ -47,7 +47,7 @@ export function historialCsv(atleta, sesiones, registros, actividades = []) {
     ];
   });
   for (const a of [...actividades].sort((x, y) => x.fecha.localeCompare(y.fecha))) {
-    filas.push([a.fecha, `Actividad libre: ${nombreDeporte(a)} (${a.minutos} min)`, '', '', '', '', '', '', '', '']);
+    filas.push([a.fecha, `Actividad libre: ${nombreDeporte(a)} (${textoResumen(a)})`, '', '', '', '', '', '', '', '']);
   }
   const cabecera = [`Atleta: ${atleta.nombre}`];
   return '﻿' + [cabecera, COLUMNAS, ...filas].map((f) => f.map(celda).join(';')).join('\r\n') + '\r\n';

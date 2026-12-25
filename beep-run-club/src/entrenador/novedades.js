@@ -5,7 +5,7 @@ import { leerLocal, guardarLocal } from '../comun/entorno.js';
 import { fechaLarga, lunesDe } from '../nucleo/fechas.js';
 import { diaCorto } from '../nucleo/cambios.js';
 import { esDura } from '../nucleo/registro.js';
-import { nombreDeporte, textoDuracion } from '../nucleo/actividad.js';
+import { nombreDeporte, textoResumen } from '../nucleo/actividad.js';
 import { cabeceraPanel, pestanas, insigniaEsfuerzo } from './comun.js';
 
 const CLAVE_VISTO = 'beep_entrenador_visto';
@@ -30,7 +30,7 @@ export async function pantallaNovedades(ctx) {
       if (actividad) {
         return h('li', {}, h('a', { class: 'tarjeta', href: `#/atleta/${atleta.id}/${lunesDe(actividad.fecha)}` },
           h('div', { class: 'linea1' }, h('h3', {}, `${atleta.nombre} · ${nombreDeporte(actividad)}`), nueva(n)),
-          h('p', { class: 'suave' }, `${fechaLarga(actividad.fecha)} · ${textoDuracion(actividad.minutos)}`)));
+          h('p', { class: 'suave' }, `${fechaLarga(actividad.fecha)} · ${textoResumen(actividad)}`)));
       }
       if (cambio) {
         return h('li', {}, h('a', { class: 'tarjeta movida', href: `#/atleta/${atleta.id}/${lunesDe(sesion.fecha)}` },

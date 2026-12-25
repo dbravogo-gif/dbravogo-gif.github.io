@@ -19,6 +19,34 @@ export const MAX_MINUTOS = 1440;
 export const DIAS_ATRAS = 365;
 export const DIAS_DELANTE = 365;
 export const MAX_NOMBRE = 40;
+export const MAX_KM = 1000;
+
+// Deportes en los que se puede apuntar la distancia, y cómo se mide en cada uno lo rápido que se va:
+// a pie, minutos por km; sobre ruedas y similares, km/h; nadando, minutos cada 100 m.
+export const CON_DISTANCIA = {
+  correr: 'min/km', trail: 'min/km', caminar: 'min/km', trekking: 'min/km', cinta: 'min/km',
+  bici: 'km/h', btt: 'km/h', gravel: 'km/h', patinaje: 'km/h', esquifondo: 'km/h', kayak: 'km/h', remo: 'km/h', paddlesurf: 'km/h',
+  natacion: 'min/100 m',
+};
+
+const reloj = (seg) => `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`;
+const decimal = (n) => String(n).replace('.', ',');
+
+/** Ritmo o velocidad calculados a partir del tiempo y los km. null si falta algo. */
+export function textoRitmo({ deporte, minutos, segundos = 0, km }) {
+  const unidad = CON_DISTANCIA[deporte];
+  const total = (minutos || 0) * 60 + (segundos || 0);
+  if (!unidad || !(km > 0) || !(total > 0)) return null;
+  if (unidad === 'km/h') return `${decimal((Math.round((km * 36000) / total) / 10).toFixed(1))} km/h`;
+  const porKm = total / km;
+  return `${reloj(Math.round(unidad === 'min/km' ? porKm : porKm / 10))} ${unidad === 'min/km' ? '/km' : '/100 m'}`;
+}
+
+/** «27 min 40 s · 5,2 km · 5:19 /km». */
+export function textoResumen(a) {
+  const tiempo = `${textoDuracion(a.minutos)}${a.segundos ? ` ${a.segundos} s` : ''}`;
+  return [tiempo, a.km ? `${decimal(a.km)} km` : null, textoRitmo(a)].filter(Boolean).join(' · ');
+}
 
 /** El que escribió el atleta si eligió «Otro»; si no, el de la lista. */
 export const nombreDeporte = (a) => (a.deporte === 'otro' && a.nombre) || (DEPORTES.find(([d]) => d === a.deporte)?.[1] ?? 'Otro');
@@ -40,6 +68,17 @@ export function validarActividad(a, hoy) {
   }
   if (!DEPORTES.some(([d]) => d === actividad.deporte)) errores.push('Elige el deporte.');
   if (!Number.isInteger(actividad.minutos) || actividad.minutos < 1 || actividad.minutos > MAX_MINUTOS) errores.push('Indica cuántos minutos.');
+  // Distancia (y segundos, para afinar el ritmo): opcionales y solo donde tienen sentido.
+  if (CON_DISTANCIA[actividad.deporte]) {
+    if (a.km != null) {
+      if (!(Number.isFinite(a.km) && a.km > 0 && a.km <= MAX_KM)) errores.push('Revisa los kilómetros.');
+      else actividad.km = Math.round(a.km * 100) / 100 || 0.01;
+    }
+    if (a.segundos) {
+      if (!(Number.isInteger(a.segundos) && a.segundos > 0 && a.segundos <= 59)) errores.push('Los segundos van de 0 a 59.');
+      else actividad.segundos = a.segundos;
+    }
+  }
   if (!esFecha(actividad.fecha)) errores.push('Elige el día.');
   else if (actividad.fecha < sumarDias(hoy, -DIAS_ATRAS) || actividad.fecha > sumarDias(hoy, DIAS_DELANTE)) errores.push('Ese día queda demasiado lejos.');
   return { ok: errores.length === 0, errores, actividad };

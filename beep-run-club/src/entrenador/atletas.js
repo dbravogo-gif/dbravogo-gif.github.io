@@ -7,7 +7,7 @@ import { ESFUERZO, esDura } from '../nucleo/registro.js';
 import { etiquetaDia, rangoSemana, sumarDias, diferenciaDias, fechaLarga } from '../nucleo/fechas.js';
 import { historialCsv, nombreArchivo } from '../nucleo/exportar.js';
 import { cabeceraPanel, pestanas, botonesEnlace, insigniaEsfuerzo, pantallaCargando } from './comun.js';
-import { nombreDeporte, textoDuracion } from '../nucleo/actividad.js';
+import { nombreDeporte, textoResumen } from '../nucleo/actividad.js';
 import { cambioVigente, diaCorto } from '../nucleo/cambios.js';
 import { DISTANCIAS, proponerObjetivo } from '../nucleo/objetivo.js';
 
@@ -234,7 +234,7 @@ export async function pantallaAtleta(ctx, id, lunes) {
       h('div', { class: 'cab-dia' },
         h('b', {}, `${e.corto} ${e.num}${fecha === hoy ? ' · HOY' : ''}`),
         h('a', { class: 'boton-mini', href: `#/atleta/${id}/nueva/${fecha}`, 'aria-label': `Añadir sesión el ${e.corto} ${e.num}` }, icono('mas'), 'Añadir')),
-      actividades.filter((a) => a.fecha === fecha).map((a) => h('p', { class: 'actividad-dia' }, `${nombreDeporte(a)} · ${textoDuracion(a.minutos)}`)),
+      actividades.filter((a) => a.fecha === fecha).map((a) => h('p', { class: 'actividad-dia' }, `${nombreDeporte(a)} · ${textoResumen(a)}`)),
       delDia.length === 0 ? h('p', { class: 'suave', style: { margin: '4px 0 0' } }, actividades.some((a) => a.fecha === fecha) ? 'Sin sesión en el plan' : 'Descanso') : delDia.map((s) => {
         const r = registros[s.id];
         return h('a', { class: `tarjeta${esDura(r) ? ' dura' : ''}`, href: `#/atleta/${id}/sesion/${s.id}` },

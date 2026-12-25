@@ -7,7 +7,7 @@ import { etiquetaDia, fechaLarga, sumarDias, lunesDe, DIAS_LARGOS, diaSemana } f
 import { claveMes, mesDe } from '../nucleo/calendario.js';
 import { resumenObjetivo } from '../nucleo/objetivo.js';
 import { cabecera } from './semana.js';
-import { nombreDeporte, textoDuracion } from '../nucleo/actividad.js';
+import { nombreDeporte, textoResumen } from '../nucleo/actividad.js';
 
 const ejercicios = (n) => `${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}`;
 const mayuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -151,5 +151,5 @@ function filaActividad(ctx, a) {
       h('span', {},
         h('span', { class: 'oculto-visual' }, `${fechaLarga(a.fecha)}: `),
         h('strong', {}, nombreDeporte(a)),
-        h('small', {}, textoDuracion(a.minutos)))));
+        h('small', {}, textoResumen(a)))));
 }
