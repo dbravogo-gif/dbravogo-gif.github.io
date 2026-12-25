@@ -15,7 +15,9 @@ export const DEPORTES = [
   ['gravel', 'Gravel'], ['pickleball', 'Pickleball'], ['esquifondo', 'Esquí de fondo'], ['otro', 'Otro'],
 ];
 export const MAX_MINUTOS = 1440;
-export const DIAS_ATRAS = 30;
+// Cualquier día: hasta un año hacia atrás o hacia delante (el tope solo evita fechas mal escritas).
+export const DIAS_ATRAS = 365;
+export const DIAS_DELANTE = 365;
 export const MAX_NOMBRE = 40;
 
 /** El que escribió el atleta si eligió «Otro»; si no, el de la lista. */
@@ -39,8 +41,7 @@ export function validarActividad(a, hoy) {
   if (!DEPORTES.some(([d]) => d === actividad.deporte)) errores.push('Elige el deporte.');
   if (!Number.isInteger(actividad.minutos) || actividad.minutos < 1 || actividad.minutos > MAX_MINUTOS) errores.push('Indica cuántos minutos.');
   if (!esFecha(actividad.fecha)) errores.push('Elige el día.');
-  else if (actividad.fecha > hoy) errores.push('Ese día todavía no ha llegado.');
-  else if (actividad.fecha < sumarDias(hoy, -DIAS_ATRAS)) errores.push(`Solo se pueden apuntar los últimos ${DIAS_ATRAS} días.`);
+  else if (actividad.fecha < sumarDias(hoy, -DIAS_ATRAS) || actividad.fecha > sumarDias(hoy, DIAS_DELANTE)) errores.push('Ese día queda demasiado lejos.');
   return { ok: errores.length === 0, errores, actividad };
 }
 

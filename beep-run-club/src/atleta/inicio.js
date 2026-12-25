@@ -28,8 +28,8 @@ export async function pantallaInicio(ctx) {
   let sesiones, registros;
   // Solo si el entrenador se las ha activado a este atleta.
   const pideLibres = ctx.almacen.actividadesLibres(atletaId).catch(() => false);
-  // Las actividades libres de los últimos 14 días. Si no se pueden leer, el inicio sale igual.
-  const pideActividades = ctx.almacen.actividades(atletaId, sumarDias(hoy, -14), hoy).catch(() => []);
+  // Las actividades libres de los 14 días de antes y de después. Si no se pueden leer, el inicio sale igual.
+  const pideActividades = ctx.almacen.actividades(atletaId, sumarDias(hoy, -14), sumarDias(hoy, 14)).catch(() => []);
   // Si no se puede leer el objetivo, el inicio sale igual, sin su tarjeta.
   const pideObjetivo = ctx.almacen.objetivo(atletaId).catch(() => null);
   try {

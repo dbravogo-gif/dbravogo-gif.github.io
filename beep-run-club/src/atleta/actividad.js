@@ -4,7 +4,7 @@ import { h, montar, grupoRadio, confirmar, tostada } from '../comun/ui.js';
 import { rngSeguro } from '../comun/entorno.js';
 import { generarId } from '../nucleo/codigos.js';
 import { sumarDias, esFecha } from '../nucleo/fechas.js';
-import { DEPORTES, PRINCIPALES, DIAS_ATRAS, MAX_MINUTOS, MAX_NOMBRE } from '../nucleo/actividad.js';
+import { DEPORTES, PRINCIPALES, DIAS_ATRAS, DIAS_DELANTE, MAX_MINUTOS, MAX_NOMBRE } from '../nucleo/actividad.js';
 import { cabecera, esRutaCalendario } from './semana.js';
 
 const RAPIDOS = [30, 45, 60, 90];
@@ -22,11 +22,11 @@ export async function pantallaActividad(ctx, id, dia) {
   if (!libres) { salir(); return; }
   if (id !== 'nueva') {
     montar(cabecera(ctx, { atras }), h('p', { class: 'cargando', role: 'status' }, 'Cargando…'));
-    previa = (await ctx.almacen.actividades(atletaId, sumarDias(hoy, -DIAS_ATRAS), hoy)).find((a) => a.id === id) ?? null;
+    previa = (await ctx.almacen.actividades(atletaId, sumarDias(hoy, -DIAS_ATRAS), sumarDias(hoy, DIAS_DELANTE))).find((a) => a.id === id) ?? null;
     if (turno !== ctx.turno) return;
     if (!previa) { salir(); return; }
   }
-  const actividad = previa ? { ...previa } : { id: generarId(rngSeguro), deporte: null, fecha: esFecha(dia) && dia <= hoy ? dia : hoy, minutos: null };
+  const actividad = previa ? { ...previa } : { id: generarId(rngSeguro), deporte: null, fecha: esFecha(dia) ? dia : hoy, minutos: null };
   const error = h('p', { class: 'error', 'aria-live': 'polite' });
 
   const nombre = h('input', {
@@ -66,7 +66,7 @@ export async function pantallaActividad(ctx, id, dia) {
     type: 'button', class: 'chip', onclick: () => { minutos.value = String(m); actividad.minutos = m; error.textContent = ''; },
   }, `${m} min`)));
   const fecha = h('input', {
-    id: 'act-fecha', class: 'entrada', type: 'date', value: actividad.fecha, min: sumarDias(hoy, -DIAS_ATRAS), max: hoy,
+    id: 'act-fecha', class: 'entrada', type: 'date', value: actividad.fecha, min: sumarDias(hoy, -DIAS_ATRAS), max: sumarDias(hoy, DIAS_DELANTE),
     onchange: () => { actividad.fecha = fecha.value; },
   });
 
