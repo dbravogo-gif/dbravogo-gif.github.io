@@ -15,6 +15,7 @@ import { pantallaSesion, pantallaValorar, pantallaHecho } from './sesion.js';
 import { pantallaAjustes } from './ajustes.js';
 import { pantallaMes } from './mes.js';
 import { pantallaMover } from './mover.js';
+import { pantallaActividad } from './actividad.js';
 import { pedirPrivacidad, faltaAceptar, aceptacionGuardada, pantallaPrivacidad } from './privacidad.js';
 import { politicaPorDefecto } from '../datos/textos-privacidad.js';
 import { capturarInstalacion, debeOfrecerInstalar, pantallaInstalar } from './instalar.js';
@@ -142,6 +143,9 @@ function rutear() {
     else if (accion === 'mover') pantallaMover(ctx, id);
     else if (accion === 'hecho') pantallaHecho(ctx, id);
     else pantallaSesion(ctx, id);
+  } else if (seccion === 'actividad' && id) {
+    ctx.pantalla = 'actividad';
+    pantallaActividad(ctx, id, accion);
   } else if (seccion === 'ajustes') {
     ctx.pantalla = 'ajustes';
     pantallaAjustes(ctx);

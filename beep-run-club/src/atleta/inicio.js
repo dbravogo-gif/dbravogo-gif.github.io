@@ -7,6 +7,7 @@ import { etiquetaDia, fechaLarga, sumarDias, lunesDe, DIAS_LARGOS, diaSemana } f
 import { claveMes, mesDe } from '../nucleo/calendario.js';
 import { resumenObjetivo } from '../nucleo/objetivo.js';
 import { cabecera } from './semana.js';
+import { nombreDeporte, textoDuracion } from '../nucleo/actividad.js';
 
 const ejercicios = (n) => `${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}`;
 const mayuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -25,6 +26,8 @@ export async function pantallaInicio(ctx) {
   );
 
   let sesiones, registros;
+  // Las actividades libres de los últimos 14 días. Si no se pueden leer, el inicio sale igual.
+  const pideActividades = ctx.almacen.actividades(atletaId, sumarDias(hoy, -14), hoy).catch(() => []);
   // Si no se puede leer el objetivo, el inicio sale igual, sin su tarjeta.
   const pideObjetivo = ctx.almacen.objetivo(atletaId).catch(() => null);
   try {
@@ -45,15 +48,20 @@ export async function pantallaInicio(ctx) {
 
   const objetivo = resumenObjetivo(await pideObjetivo, hoy, sesiones, registros);
 
+  const actividades = await pideActividades;
+
   contenido.replaceChildren(...[
     objetivo ? tarjetaObjetivo(objetivo) : null,
     ...(deHoy.length ? deHoy.map((s) => tarjetaHoy(ctx, s, registros[s.id])) : [descanso(sesiones, hoy)]),
     sinValorar.length ? avisoSinValorar(ctx, sinValorar) : null,
+    h('button', { type: 'button', class: 'boton boton-ancho anadir-actividad', onclick: () => ctx.ir('#/actividad/nueva') }, icono('mas'), 'Añadir actividad'),
     accesos(ctx, hoy),
     h('h2', { class: 'inicio-titulo' }, 'Lo que queda'),
     quedan.length
       ? h('ul', { class: 'quedan' }, quedan.map((s) => fila(ctx, s)))
       : h('p', { class: 'descanso' }, 'No queda nada más esta semana.'),
+    actividades.length ? h('h2', { class: 'inicio-titulo' }, 'Tus actividades') : null,
+    actividades.length ? h('ul', { class: 'quedan' }, actividades.map((a) => filaActividad(ctx, a))) : null,
   ].filter(Boolean));
   contenido.removeAttribute('aria-busy');
 }
@@ -130,4 +138,15 @@ function fila(ctx, sesion) {
         h('span', { class: 'oculto-visual' }, `${fechaLarga(sesion.fecha)}: `),
         h('strong', {}, sesion.titulo),
         h('small', {}, `${ejercicios(sesion.ejercicios.length)}${sesion.intensidad === 'exigente' ? ' · exigente' : ''}`))));
+}
+
+function filaActividad(ctx, a) {
+  const e = etiquetaDia(a.fecha);
+  return h('li', {},
+    h('button', { type: 'button', class: 'fila-sesion', onclick: () => ctx.ir(`#/actividad/${a.id}`) },
+      h('span', { class: 'fila-dia', 'aria-hidden': 'true' }, e.corto, h('b', {}, e.num)),
+      h('span', {},
+        h('span', { class: 'oculto-visual' }, `${fechaLarga(a.fecha)}: `),
+        h('strong', {}, nombreDeporte(a)),
+        h('small', {}, textoDuracion(a.minutos)))));
 }
