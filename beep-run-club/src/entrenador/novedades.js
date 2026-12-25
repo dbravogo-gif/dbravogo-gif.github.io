@@ -5,7 +5,6 @@ import { leerLocal, guardarLocal } from '../comun/entorno.js';
 import { fechaLarga, lunesDe } from '../nucleo/fechas.js';
 import { diaCorto } from '../nucleo/cambios.js';
 import { esDura } from '../nucleo/registro.js';
-import { nombreDeporte, textoDuracion } from '../nucleo/actividad.js';
 import { cabeceraPanel, pestanas, insigniaEsfuerzo } from './comun.js';
 
 const CLAVE_VISTO = 'beep_entrenador_visto';
@@ -14,24 +13,19 @@ export async function pantallaNovedades(ctx) {
   const lista = h('ul', { class: 'lista', 'aria-busy': 'true' }, h('li', { class: 'vacio' }, 'Cargando…'));
   montar(cabeceraPanel(ctx), pestanas('novedades'),
     h('h1', { class: 'oculto-visual' }, 'Novedades'),
-    h('p', { class: 'suave', style: { margin: '4px 0 12px' } }, 'Lo último que han valorado tus atletas, lo que han apuntado y los días que han cambiado. Las que conviene mirar van con borde rojo.'),
+    h('p', { class: 'suave', style: { margin: '4px 0 12px' } }, 'Lo último que han valorado tus atletas y los días que han cambiado. Las que conviene mirar van con borde rojo.'),
     lista);
 
   const visto = leerLocal(CLAVE_VISTO, 0);
-  const [novedades, cambios, actividades] = await Promise.all([ctx.almacen.novedades(40), ctx.almacen.cambiosRecientes(20), ctx.almacen.actividadesRecientes(30)]);
-  const cuando = (n) => (n.registro ?? n.cambio ?? n.actividad).actualizado ?? 0;
-  const todo = [...novedades, ...cambios, ...actividades].sort((x, y) => cuando(y) - cuando(x));
+  const [novedades, cambios] = await Promise.all([ctx.almacen.novedades(40), ctx.almacen.cambiosRecientes(20)]);
+  const cuando = (n) => (n.registro ?? n.cambio).actualizado ?? 0;
+  const todo = [...novedades, ...cambios].sort((x, y) => cuando(y) - cuando(x));
   const nueva = (n) => (cuando(n) > visto ? h('span', { class: 'nuevo' }, 'Nueva') : null);
   if (todo.length === 0) {
-    lista.replaceChildren(h('li', { class: 'vacio' }, 'Todavía no hay novedades.'));
+    lista.replaceChildren(h('li', { class: 'vacio' }, 'Todavía no hay valoraciones.'));
   } else {
     lista.replaceChildren(...todo.map((n) => {
-      const { atleta, sesion, registro, cambio, actividad } = n;
-      if (actividad) {
-        return h('li', {}, h('a', { class: 'tarjeta', href: `#/atleta/${atleta.id}/${lunesDe(actividad.fecha)}` },
-          h('div', { class: 'linea1' }, h('h3', {}, `${atleta.nombre} · ${nombreDeporte(actividad)}`), nueva(n)),
-          h('p', { class: 'suave' }, `${fechaLarga(actividad.fecha)} · ${textoDuracion(actividad.minutos)}`)));
-      }
+      const { atleta, sesion, registro, cambio } = n;
       if (cambio) {
         return h('li', {}, h('a', { class: 'tarjeta movida', href: `#/atleta/${atleta.id}/${lunesDe(sesion.fecha)}` },
           h('div', { class: 'linea1' }, h('h3', {}, `${atleta.nombre} ha movido «${sesion.titulo}»`), nueva(n)),

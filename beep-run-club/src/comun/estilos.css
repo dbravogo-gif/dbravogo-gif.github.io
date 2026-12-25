@@ -224,19 +224,6 @@ textarea.entrada { min-height: 96px; resize: vertical; }
 .fila-sesion strong { display: block; font: 700 18px/1.2 var(--titular); }
 .fila-sesion small { color: var(--texto-suave); font-size: 14px; }
 
-/* Actividad libre */
-.anadir-actividad { margin-bottom: 12px; }
-.deportes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-.deportes button { min-height: 56px; border: 2px solid var(--rojo); border-radius: 16px; background: var(--superficie); font: 700 17px/1.1 var(--titular); }
-.deportes button[aria-checked="true"] { background: var(--rojo-oscuro); border-color: var(--rojo-oscuro); color: var(--sobre-rojo); }
-div:not(.todos) > .deportes button:nth-child(n+9):not(:last-child) { display: none; }
-/* «Otro»: el último, a la derecha y en tinta, para que se distinga */
-.deportes button:last-child { grid-column: 3; background: var(--texto); border-color: var(--texto); color: var(--fondo); }
-.deportes button:last-child[aria-checked="true"] { background: var(--texto); border-color: var(--rojo); color: var(--fondo); box-shadow: 0 0 0 3px var(--rojo); }
-.actividad-semana { display: block; width: 100%; min-height: 48px; margin-top: 8px; padding: 10px 16px; text-align: left; border: 2px solid var(--linea); border-radius: 16px; background: var(--superficie); }
-.anadir-dia { display: block; margin-left: auto; font-size: 15px; }
-.actividad-dia { margin: 4px 0 0; font-weight: 600; }
-
 /* Cambiar de día */
 .cambiar-dia p { margin: 0 0 6px; }
 .hoy-tarjeta .hoy-cambiar { display: block; width: 100%; margin-top: 6px; color: var(--sobre-rojo); text-decoration: underline; }

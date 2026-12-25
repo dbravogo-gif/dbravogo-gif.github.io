@@ -1,7 +1,7 @@
 // Política de protección de datos: validar lo que edita el entrenador, publicarla y saber si un
 // móvil tiene que aceptarla. La versión solo cambia cuando el entrenador pide que se acepte de nuevo.
 
-export const VERSION_PRIVACIDAD = '2026-12-25'; // la del texto original incluido en la app
+export const VERSION_PRIVACIDAD = '2026-11-20'; // la del texto original incluido en la app
 export const MAX_POLITICA = { resumen: 8, linea: 300, secciones: 20, titulo: 80, texto: 3000, nombre: 120 };
 
 /** true si este móvil no ha aceptado esa versión. */

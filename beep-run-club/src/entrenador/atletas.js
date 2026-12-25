@@ -7,7 +7,6 @@ import { ESFUERZO, esDura } from '../nucleo/registro.js';
 import { etiquetaDia, rangoSemana, sumarDias, diferenciaDias, fechaLarga } from '../nucleo/fechas.js';
 import { historialCsv, nombreArchivo } from '../nucleo/exportar.js';
 import { cabeceraPanel, pestanas, botonesEnlace, insigniaEsfuerzo, pantallaCargando } from './comun.js';
-import { nombreDeporte, textoDuracion } from '../nucleo/actividad.js';
 import { cambioVigente, diaCorto } from '../nucleo/cambios.js';
 import { DISTANCIAS, proponerObjetivo } from '../nucleo/objetivo.js';
 
@@ -94,7 +93,7 @@ async function darDeBaja(ctx, atleta) {
     ctx.ir('#/atletas');
   } else if (opcion === 'borrar') {
     const todo = await ctx.almacen.todoDelAtleta(atleta.id);
-    descargar(nombreArchivo(atleta, ctx.hoy()), historialCsv(todo.atleta, todo.sesiones, todo.registros, todo.actividades));
+    descargar(nombreArchivo(atleta, ctx.hoy()), historialCsv(todo.atleta, todo.sesiones, todo.registros));
     const si = await confirmar({
       titulo: '¿Borrar todo?',
       texto: `Se ha descargado el historial de ${atleta.nombre}. Comprueba que lo tienes antes de seguir: después de borrar no se puede recuperar.`,
@@ -215,7 +214,7 @@ export async function pantallaAtleta(ctx, id, lunes) {
   );
 
   const sesiones = await ctx.almacen.sesionesEntre(id, lunes, sumarDias(lunes, 6));
-  const [registros, cambios, actividades] = await Promise.all([ctx.almacen.registros(id, sesiones.map((s) => s.id)), ctx.almacen.cambios(id), ctx.almacen.actividades(id, lunes, sumarDias(lunes, 6))]);
+  const [registros, cambios] = await Promise.all([ctx.almacen.registros(id, sesiones.map((s) => s.id)), ctx.almacen.cambios(id)]);
   if (turno !== ctx.turno) return;
   dias.replaceChildren(...agruparPorDia(sesiones, lunes).map(({ fecha, sesiones: delDia }) => {
     const e = etiquetaDia(fecha);
@@ -223,8 +222,7 @@ export async function pantallaAtleta(ctx, id, lunes) {
       h('div', { class: 'cab-dia' },
         h('b', {}, `${e.corto} ${e.num}${fecha === hoy ? ' · HOY' : ''}`),
         h('a', { class: 'boton-mini', href: `#/atleta/${id}/nueva/${fecha}`, 'aria-label': `Añadir sesión el ${e.corto} ${e.num}` }, icono('mas'), 'Añadir')),
-      actividades.filter((a) => a.fecha === fecha).map((a) => h('p', { class: 'actividad-dia' }, `${nombreDeporte(a)} · ${textoDuracion(a.minutos)}`)),
-      delDia.length === 0 ? h('p', { class: 'suave', style: { margin: '4px 0 0' } }, actividades.some((a) => a.fecha === fecha) ? 'Sin sesión en el plan' : 'Descanso') : delDia.map((s) => {
+      delDia.length === 0 ? h('p', { class: 'suave', style: { margin: '4px 0 0' } }, 'Descanso') : delDia.map((s) => {
         const r = registros[s.id];
         return h('a', { class: `tarjeta${esDura(r) ? ' dura' : ''}`, href: `#/atleta/${id}/sesion/${s.id}` },
           h('div', { class: 'linea1' }, h('h3', {}, s.titulo), r ? insigniaEsfuerzo(r.esfuerzo) : null),
