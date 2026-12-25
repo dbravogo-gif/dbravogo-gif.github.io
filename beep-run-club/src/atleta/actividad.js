@@ -5,6 +5,7 @@ import { rngSeguro } from '../comun/entorno.js';
 import { generarId } from '../nucleo/codigos.js';
 import { sumarDias, esFecha } from '../nucleo/fechas.js';
 import { DEPORTES, PRINCIPALES, DIAS_ATRAS, DIAS_DELANTE, MAX_MINUTOS, MAX_NOMBRE, CON_DISTANCIA, textoRitmo } from '../nucleo/actividad.js';
+import { leerTiempo, formatearTiempo } from '../nucleo/ritmo.js';
 import { cabecera, esRutaCalendario } from './semana.js';
 
 const RAPIDOS = [30, 45, 60, 90];
@@ -66,10 +67,19 @@ export async function pantallaActividad(ctx, id, dia) {
   const rapidos = h('div', { class: 'chips' }, RAPIDOS.map((m) => h('button', {
     type: 'button', class: 'chip', onclick: () => { minutos.value = String(m); actividad.minutos = m; error.textContent = ''; pintarDistancia(); },
   }, `${m} min`)));
-  const segundos = h('input', {
-    id: 'act-segundos', class: 'entrada', type: 'number', inputmode: 'numeric', min: '0', max: '59', placeholder: '0',
-    value: actividad.segundos ? String(actividad.segundos) : '',
-    oninput: () => { actividad.segundos = segundos.value ? Number(segundos.value) : null; error.textContent = ''; pintarDistancia(); },
+  // En los deportes de distancia, una sola casilla de tiempo: «45» son minutos; «27:40» o «27,40», con segundos.
+  const totalSegundos = () => (actividad.minutos || 0) * 60 + (actividad.segundos || 0);
+  const tiempo = h('input', {
+    id: 'act-tiempo', class: 'entrada', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Por ejemplo, 27:40',
+    oninput: () => {
+      const texto = tiempo.value.trim();
+      const seg = texto ? leerTiempo(texto) : null;
+      // Menos de un minuto o algo que no se entiende: que al guardar avise, no que se pierda.
+      actividad.minutos = !texto ? null : seg >= 60 ? Math.floor(seg / 60) : NaN;
+      actividad.segundos = seg >= 60 && seg % 60 ? seg % 60 : null;
+      error.textContent = '';
+      pintarDistancia();
+    },
   });
   // Texto y no número: en los móviles en español los decimales se escriben con coma.
   const km = h('input', {
@@ -83,11 +93,20 @@ export async function pantallaActividad(ctx, id, dia) {
     },
   });
   const ritmo = h('p', { class: 'ritmo-calculado', 'aria-live': 'polite' });
-  const campoSegundos = h('label', { class: 'campo', for: 'act-segundos' }, h('span', {}, 'Segundos (opcional)'), segundos);
+  const campoTiempo = h('label', { class: 'campo', for: 'act-tiempo' }, h('span', {}, 'Tiempo (opcional)'), tiempo);
+  const campoMinutos = h('div', { class: 'pila' }, h('label', { class: 'campo', for: 'act-minutos' }, h('span', {}, 'Duración (minutos)'), minutos), rapidos);
+  let conDistancia = null;
   const campoKm = h('label', { class: 'campo', for: 'act-km' }, h('span', {}, 'Kilómetros (opcional)'), km);
   function pintarDistancia() {
     const unidad = CON_DISTANCIA[actividad.deporte];
-    campoKm.hidden = campoSegundos.hidden = !unidad;
+    campoKm.hidden = campoTiempo.hidden = !unidad;
+    campoMinutos.hidden = !!unidad;
+    // Al cambiar de tipo de deporte, el tiempo ya escrito pasa a la casilla que se ve.
+    if (conDistancia !== !!unidad) {
+      conDistancia = !!unidad;
+      if (unidad) tiempo.value = totalSegundos() ? formatearTiempo(totalSegundos()) : '';
+      else minutos.value = actividad.minutos ? String(actividad.minutos) : '';
+    }
     const texto = textoRitmo(actividad);
     ritmo.hidden = !texto;
     ritmo.textContent = texto ? `${unidad === 'km/h' ? 'Velocidad' : 'Ritmo'}: ${texto}` : '';
@@ -121,10 +140,9 @@ export async function pantallaActividad(ctx, id, dia) {
       },
     },
     deportes, verMas, campoNombre,
-    h('label', { class: 'campo', for: 'act-minutos' }, h('span', {}, 'Duración (minutos)'), minutos),
-    rapidos,
-    campoSegundos,
+    campoMinutos,
     campoKm,
+    campoTiempo,
     ritmo,
     h('label', { class: 'campo', for: 'act-fecha' }, h('span', {}, 'Día'), fecha),
     error, boton,

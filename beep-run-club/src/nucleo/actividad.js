@@ -44,8 +44,8 @@ export function textoRitmo({ deporte, minutos, segundos = 0, km }) {
 
 /** «27 min 40 s · 5,2 km · 5:19 /km». */
 export function textoResumen(a) {
-  const tiempo = `${textoDuracion(a.minutos)}${a.segundos ? ` ${a.segundos} s` : ''}`;
-  return [tiempo, a.km ? `${decimal(a.km)} km` : null, textoRitmo(a)].filter(Boolean).join(' · ');
+  const tiempo = a.minutos ? `${textoDuracion(a.minutos)}${a.segundos ? ` ${a.segundos} s` : ''}` : null;
+  return [a.km ? `${decimal(a.km)} km` : null, tiempo, textoRitmo(a)].filter(Boolean).join(' · ') || 'Sin tiempo ni distancia';
 }
 
 /** El que escribió el atleta si eligió «Otro»; si no, el de la lista. */
@@ -61,20 +61,25 @@ export function textoDuracion(min) {
 /** `hoy` entra de fuera. Devuelve { ok, errores, actividad }. */
 export function validarActividad(a, hoy) {
   const errores = [];
-  const actividad = { deporte: a?.deporte, fecha: a?.fecha, minutos: a?.minutos };
+  const actividad = { deporte: a?.deporte, fecha: a?.fecha };
   if (actividad.deporte === 'otro') {
     actividad.nombre = String(a?.nombre ?? '').trim();
     if (!actividad.nombre || actividad.nombre.length > MAX_NOMBRE) errores.push('Escribe qué deporte es.');
   }
   if (!DEPORTES.some(([d]) => d === actividad.deporte)) errores.push('Elige el deporte.');
-  if (!Number.isInteger(actividad.minutos) || actividad.minutos < 1 || actividad.minutos > MAX_MINUTOS) errores.push('Indica cuántos minutos.');
+  // En los deportes de distancia el tiempo es opcional; en el resto, hace falta la duración.
+  const distancia = !!CON_DISTANCIA[actividad.deporte];
+  if (!distancia || a?.minutos != null) {
+    if (Number.isInteger(a?.minutos) && a.minutos >= 1 && a.minutos <= MAX_MINUTOS) actividad.minutos = a.minutos;
+    else errores.push(distancia ? 'Revisa el tiempo.' : 'Indica cuántos minutos.');
+  }
   // Distancia (y segundos, para afinar el ritmo): opcionales y solo donde tienen sentido.
   if (CON_DISTANCIA[actividad.deporte]) {
     if (a.km != null) {
       if (!(Number.isFinite(a.km) && a.km > 0 && a.km <= MAX_KM)) errores.push('Revisa los kilómetros.');
       else actividad.km = Math.round(a.km * 100) / 100 || 0.01;
     }
-    if (a.segundos) {
+    if (a.segundos && actividad.minutos) {
       if (!(Number.isInteger(a.segundos) && a.segundos > 0 && a.segundos <= 59)) errores.push('Los segundos van de 0 a 59.');
       else actividad.segundos = a.segundos;
     }
