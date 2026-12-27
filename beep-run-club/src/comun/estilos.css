@@ -308,6 +308,7 @@ div:not(.todos) > .deportes button:nth-child(n+9):not(:last-child) { display: no
 .celebra h1 { margin: 0; font-size: clamp(30px, 10vw, 42px); }
 .celebra p { margin: 0; font: 700 20px/1.35 var(--titular); }
 .celebra .aro { position: absolute; left: 50%; top: 40%; width: 920px; height: 920px; border: 5px solid var(--sobre-rojo); border-radius: 50%; opacity: 0; pointer-events: none; }
+.celebra .confeti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .chispas { position: fixed; inset: 0; z-index: 55; overflow: hidden; pointer-events: none; }
 .trozo { position: absolute; pointer-events: none; }
 .trozo.crema { background: var(--sobre-rojo); }

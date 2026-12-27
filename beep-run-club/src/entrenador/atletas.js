@@ -26,7 +26,7 @@ export async function pantallaAtletas(ctx) {
   const tarjeta = (a) => h('li', {}, h('a', { class: 'tarjeta', href: `#/atleta/${a.id}` },
     h('div', { class: 'linea1' }, h('h3', {}, a.nombre),
       h('span', { class: `estado-atleta${a.activo ? '' : ' inactivo'}` }, textoEstado(a))),
-    h('p', { class: 'suave' }, `${a.codigo} · ${a.dispositivos} ${a.dispositivos === 1 ? 'móvil' : 'móviles'}`)));
+    h('p', { class: 'suave' }, a.codigo)));
   const vivos = todos.filter((a) => !a.archivado);
   lista.replaceChildren(...(vivos.length ? vivos.map(tarjeta) : [h('li', { class: 'vacio' }, 'Aún no hay atletas. Da de alta el primero.')]));
   lista.removeAttribute('aria-busy');
@@ -180,8 +180,7 @@ export async function pantallaAtleta(ctx, id, lunes) {
     cabeceraPanel(ctx, { atras: { etiqueta: 'Volver a atletas', accion: () => ctx.ir('#/atletas') } }),
     h('p', { class: 'antetitulo', style: { marginTop: '20px' } }, textoEstado(atleta)),
     h('h1', {}, atleta.nombre),
-    h('p', { style: { margin: '6px 0 0' } }, h('span', { class: 'codigo-grande', style: { fontSize: '20px' } }, atleta.codigo),
-      h('span', { class: 'suave' }, ` · ${atleta.dispositivos} ${atleta.dispositivos === 1 ? 'móvil' : 'móviles'}`)),
+    h('p', { style: { margin: '6px 0 0' } }, h('span', { class: 'codigo-grande', style: { fontSize: '20px' } }, atleta.codigo)),
     h('div', { class: 'acciones' }, acciones),
     h('section', { class: 'bloque objetivo-ficha', 'aria-label': 'Objetivo del plan' },
       h('p', {}, h('b', {}, 'Objetivo: '), atleta.objetivo

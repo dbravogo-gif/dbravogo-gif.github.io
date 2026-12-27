@@ -3,12 +3,24 @@
 
 import { h, agregar } from '../comun/ui.js';
 import { VISTA, PIEZAS } from './logo-piezas.js';
+import { sonidoConfeti } from './sonido-confeti.js';
 import { lunesDe, sumarDias } from '../nucleo/fechas.js';
 import { mensajeCelebracion, mensajeActividad } from '../nucleo/celebracion.js';
 
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const SALE = 'cubic-bezier(.2,.8,.3,1)';
 const REBOTE = 'cubic-bezier(.3,1.6,.5,1)';
+
+// Los navegadores solo dejan sonar si el audio se ha abierto con un toque, y la celebración llega
+// después de guardar: por eso se abre con los toques que se hacen en la app.
+let audio = null;
+function abrirAudio() {
+  const Audio = window.AudioContext ?? window.webkitAudioContext;
+  if (!Audio) return;
+  audio ??= new Audio();
+  if (audio.state !== 'running') audio.resume().catch(() => {});
+}
+addEventListener('click', abrirAudio, true);
 
 async function leerMensaje(ctx, guardado) {
   const { atletaId, nombre } = ctx.sesion;
@@ -84,6 +96,80 @@ function prepararTarjeta(tarjeta) {
       { cuantos: 40, fuerza: 0.45, dura: 1, retraso: 0, colores: ['rojo', 'rojo-oscuro'] });
     setTimeout(() => chispas.remove(), 1200);
   };
+}
+
+// Confeti de papel en un lienzo: dos cañonazos desde las esquinas de abajo y, detrás, una lluvia
+// desde arriba. Nada se dibuja antes de salir disparado. Cada trozo frena con el aire, cae, se
+// balancea y gira sobre sí mismo (al girar se estrecha y enseña un reverso más apagado).
+function confetiPapel(padre, retraso) {
+  const lienzo = h('canvas', { class: 'confeti' });
+  padre.append(lienzo);
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = Math.min(devicePixelRatio || 1, 2);
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  const g = lienzo.getContext('2d');
+  const colores = ['#FDF8E3', '#FDF8E3', '#FFC94A', '#FF9C8F', '#2B2420'];
+  const azar = (a, b) => a + Math.random() * (b - a);
+  const FRENO = 2.6;
+  const trozo = (i, x, y, vx, vy, sale) => {
+    const tira = Math.random() < 0.18;
+    return {
+      x, y, vx, vy, sale, color: colores[i % colores.length],
+      w: tira ? azar(4, 6) : azar(8, 13), h: tira ? azar(20, 30) : azar(9, 17),
+      angulo: azar(0, 7), giro: azar(-7, 7), vuelta: azar(0, 7), vueltas: azar(7, 15),
+      balanceo: azar(0, 7), caida: azar(130, 260),
+    };
+  };
+  const trozos = [];
+  // Los dos cañonazos: hacia arriba y hacia el centro, con fuerza para llegar arriba del todo.
+  for (let i = 0; i < 150; i++) {
+    const lado = i % 2 ? 1 : -1;
+    const a = azar(0.04, 0.55); // inclinación hacia el centro, en radianes desde la vertical
+    const v = azar(0.9, 2.75) * alto;
+    trozos.push(trozo(i, lado < 0 ? -10 : ancho + 10, alto * 0.92, -lado * Math.sin(a) * v, -Math.cos(a) * v, azar(0, 0.09)));
+  }
+  // La lluvia que mantiene la fiesta.
+  for (let i = 0; i < 60; i++) {
+    trozos.push(trozo(i, azar(0, ancho), -30, azar(-60, 60), azar(60, 220), azar(0.5, 1.5)));
+  }
+
+  let inicio = null;
+  let antes = null;
+  const pintar = (ahora) => {
+    if (!lienzo.isConnected) return;
+    inicio ??= ahora + retraso;
+    const t = (ahora - inicio) / 1000;
+    const dt = Math.min(0.04, (ahora - (antes ?? ahora)) / 1000);
+    antes = ahora;
+    g.setTransform(escala, 0, 0, escala, 0, 0);
+    g.clearRect(0, 0, ancho, alto);
+    let quedan = false;
+    for (const p of trozos) {
+      if (t < p.sale) { quedan = true; continue; }
+      const roce = Math.exp(-FRENO * dt);
+      p.vx *= roce;
+      p.vy = p.caida + (p.vy - p.caida) * roce;
+      p.x += (p.vx + Math.sin(p.balanceo + t * 5) * 45) * dt;
+      p.y += p.vy * dt;
+      p.angulo += p.giro * dt;
+      p.vuelta += p.vueltas * dt;
+      if (p.y > alto + 40) continue;
+      quedan = true;
+      const cara = Math.cos(p.vuelta);
+      g.save();
+      g.translate(p.x, p.y);
+      g.rotate(p.angulo);
+      g.scale(1, Math.max(0.12, Math.abs(cara)));
+      g.globalAlpha = cara < 0 ? 0.65 : 1;
+      g.fillStyle = p.color;
+      g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      g.restore();
+    }
+    if (quedan) requestAnimationFrame(pintar);
+  };
+  requestAnimationFrame(pintar);
 }
 
 // Estrellas de cuatro puntas que se encienden y apagan por la pantalla.
@@ -173,12 +259,13 @@ export async function celebrar(ctx, guardado) {
       { duration: 750, delay: 520 + i * 140, fill: 'both', easing: SALE }));
     mascota.animate([{ transform: 'translateX(-110vw)' }, { transform: 'translateX(0)' }], { duration: 550, delay: 550, fill: 'backwards', easing: SALE });
     for (const el of [titulo, linea]) el.animate([{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 450, delay: 850, fill: 'backwards', easing: REBOTE });
-    const caja = logo.getBoundingClientRect();
-    lluvia(confeti, caja.x + caja.width / 2, caja.y + caja.height, { cuantos: 90, fuerza: 1, dura: 2.2, retraso: 520, colores: ['crema', 'claro', 'crema', 'tinta', 'rojo-oscuro'] });
+    confetiPapel(confeti, 280);
+    // Si el sonido no está disponible, se celebra igual, en silencio.
+    if (audio?.state === 'running') sonidoConfeti(audio, audio.currentTime + 0.28);
     destellos(confeti, 18);
   }
 
-  await Promise.race([espera(quieto ? 2500 : 2900), toque]);
+  await Promise.race([espera(quieto ? 2500 : 3200), toque]);
   if (fuera) return;
 
   // La pantalla de destino se carga debajo; cuando está lista, la capa se recoge: en la tarjeta
