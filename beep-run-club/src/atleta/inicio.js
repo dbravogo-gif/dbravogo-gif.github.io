@@ -6,7 +6,7 @@ import { estadoSesion, ESFUERZO } from '../nucleo/registro.js';
 import { etiquetaDia, fechaLarga, sumarDias, lunesDe, DIAS_LARGOS, diaSemana } from '../nucleo/fechas.js';
 import { claveMes, mesDe } from '../nucleo/calendario.js';
 import { resumenObjetivo } from '../nucleo/objetivo.js';
-import { cabecera } from './semana.js';
+import { cabecera, barra } from './semana.js';
 import { nombreDeporte, textoResumen } from '../nucleo/actividad.js';
 
 const ejercicios = (n) => `${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}`;
@@ -23,6 +23,7 @@ export async function pantallaInicio(ctx) {
     h('h1', { class: 'inicio-saludo' }, `Hola, ${nombre.trim().split(/\s+/)[0]}`),
     ctx.almacen.tipo === 'demo' ? h('p', { class: 'aviso-demo' }, 'Modo demo: datos de ejemplo guardados en este móvil.') : null,
     contenido,
+    barra(ctx, 'inicio'),
   );
 
   let sesiones, registros;
@@ -38,7 +39,7 @@ export async function pantallaInicio(ctx) {
     registros = await ctx.almacen.registros(atletaId, sesiones.map((s) => s.id));
   } catch (e) {
     if (await ctx.siCodigoInvalido(e?.estado)) return;
-    contenido.replaceChildren(accesos(ctx, hoy), h('p', { class: 'descanso' }, 'No se ha podido cargar tu plan. Revisa tu conexión.'));
+    contenido.replaceChildren(h('p', { class: 'descanso' }, 'No se ha podido cargar tu plan. Revisa tu conexión.'));
     contenido.removeAttribute('aria-busy');
     return;
   }
@@ -54,11 +55,11 @@ export async function pantallaInicio(ctx) {
   const actividades = libres ? await pideActividades : [];
 
   contenido.replaceChildren(...[
-    objetivo ? tarjetaObjetivo(objetivo) : null,
-    ...(deHoy.length ? deHoy.map((s) => tarjetaHoy(ctx, s, registros[s.id])) : [descanso(sesiones, hoy)]),
+    tiraSemana(ctx, hoy, sesiones, registros),
     sinValorar.length ? avisoSinValorar(ctx, sinValorar) : null,
+    ...(deHoy.length ? deHoy.map((s) => tarjetaHoy(ctx, s, registros[s.id])) : [descanso(sesiones, hoy)]),
     libres ? h('button', { type: 'button', class: 'boton boton-ancho anadir-actividad', onclick: () => ctx.ir('#/actividad/nueva') }, icono('mas'), 'Añadir actividad') : null,
-    accesos(ctx, hoy),
+    objetivo ? tarjetaObjetivo(objetivo) : null,
     h('h2', { class: 'inicio-titulo' }, 'Lo que queda'),
     quedan.length
       ? h('ul', { class: 'quedan' }, quedan.map((s) => fila(ctx, s)))
@@ -124,12 +125,23 @@ function avisoSinValorar(ctx, pendientes) {
     icono('adelante'));
 }
 
-function accesos(ctx, hoy) {
-  return h('nav', { class: 'accesos', 'aria-label': 'Calendario' },
-    h('button', { type: 'button', class: 'acceso acceso-semana', onclick: () => ctx.ir('#/semana') },
-      h('b', {}, 'Semana'), h('small', {}, 'De lunes a domingo')),
-    h('button', { type: 'button', class: 'acceso acceso-mes', onclick: () => ctx.ir(`#/mes/${claveMes(mesDe(hoy))}`) },
-      h('b', {}, 'Mes'), h('small', {}, 'Todo el calendario')));
+// Los siete días de esta semana: relleno si está valorado, con punto si queda algo, marcado hoy.
+function tiraSemana(ctx, hoy, sesiones, registros) {
+  const lunes = lunesDe(hoy);
+  return h('div', { class: 'tira', role: 'group', 'aria-label': 'Tu semana' },
+    Array.from({ length: 7 }, (_, n) => {
+      const fecha = sumarDias(lunes, n);
+      const delDia = sesiones.filter((s) => s.fecha === fecha);
+      const hecho = delDia.length && delDia.every((s) => registros[s.id]);
+      const estado = hecho ? 'valorado' : delDia.length ? 'con entreno' : 'sin entreno';
+      return h('button', {
+        type: 'button',
+        class: ['tira-dia', hecho ? 'hecho' : delDia.length ? 'pendiente' : '', fecha === hoy ? 'hoy' : ''].filter(Boolean).join(' '),
+        'aria-label': `${fechaLarga(fecha)}: ${estado}`,
+        'aria-current': fecha === hoy ? 'date' : null,
+        onclick: () => ctx.ir(delDia.length ? `#/sesion/${delDia[0].id}` : '#/semana'),
+      }, 'LMXJVSD'[n], h('b', {}, String(Number(fecha.slice(8)))));
+    }));
 }
 
 function fila(ctx, sesion) {

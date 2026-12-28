@@ -22,6 +22,7 @@
   --titular: 'Bricolage Grotesque', system-ui, sans-serif;
   --cuerpo: 'DM Sans', system-ui, sans-serif;
   --radio: 20px;
+  --melocoton: #F3C9A0;       /* El de la web: la tarjeta de hoy */
   --seg-arriba: env(safe-area-inset-top, 0px);
   --seg-abajo: env(safe-area-inset-bottom, 0px);
 }
@@ -213,10 +214,6 @@ textarea.entrada { min-height: 96px; resize: vertical; }
 .objetivo-puntos span { display: flex; flex-wrap: wrap; gap: 5px; }
 .objetivo-puntos i { width: 13px; height: 13px; border: 2px solid var(--rojo); border-radius: 50%; }
 .objetivo-puntos i.hecha { background: var(--rojo); }
-.accesos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
-.acceso { min-height: 72px; padding: 12px; border: 2px solid var(--rojo); border-radius: var(--radio); background: var(--superficie); }
-.acceso b { display: block; font: 800 22px/1.2 var(--titular); }
-.acceso small { color: var(--texto-suave); }
 .quedan { list-style: none; margin: 0; padding: 0; }
 .fila-sesion { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 10px; width: 100%; margin-bottom: 8px; padding: 10px 14px; text-align: left; border: 2px solid var(--rojo); border-radius: var(--radio); background: var(--superficie); }
 .fila-dia { text-align: center; font: 700 12px/1.1 var(--titular); color: var(--texto-suave); }
@@ -408,3 +405,42 @@ dialog.dialogo::backdrop { background: rgb(26 21 18 / 0.55); }
 dialog.dialogo h2 { margin-bottom: 8px; }
 .dialogo-botones { display: grid; gap: 10px; margin-top: 20px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Diseño del atleta (diciembre de 2026): cabecera roja, bloques sin borde y barra abajo.
+   Va bajo body.atleta para no tocar el panel del entrenador, que comparte esta hoja. */
+body.atleta { --fondo: #FDF8E3; --superficie: #FFFFFF; }
+:root[data-tema="oscuro"] body.atleta { --fondo: #1A1512; --superficie: #26201C; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) body.atleta { --fondo: #1A1512; --superficie: #26201C; }
+}
+.atleta .cabecera { background: var(--rojo); border: 0; color: var(--sobre-rojo); }
+.atleta .cabecera .logo { background: var(--sobre-rojo); }
+.atleta .cabecera :focus-visible { outline-color: var(--sobre-rojo); }
+.atleta .objetivo, .atleta .fila-sesion { border: 0; box-shadow: 0 4px 16px color-mix(in srgb, var(--rojo-oscuro) 12%, transparent); }
+.atleta .objetivo { border-radius: 26px; }
+.atleta .hoy-tarjeta { background: var(--melocoton); color: #2B2420; }
+.atleta .hoy-cabecera .antetitulo { color: #2B2420; }
+.atleta .hoy-nota { border-color: #2B242040; }
+.atleta .hoy-tarjeta .etiqueta { background: #FDF8E3; color: #2B2420; }
+.atleta .hoy-tarjeta .boton { background: var(--rojo-oscuro); border-color: var(--rojo-oscuro); color: var(--sobre-rojo); }
+.atleta .hoy-tarjeta .hoy-cambiar { color: #2B2420; }
+.atleta .hoy-tarjeta .boton:focus-visible { outline-color: #2B2420; }
+.atleta .descanso-tarjeta { border: 0; background: var(--rojo-oscuro); color: var(--sobre-rojo); }
+.atleta .descanso-tarjeta .mascota { background: var(--sobre-rojo); }
+.atleta .descanso-tarjeta p { color: var(--sobre-rojo); }
+
+.tira { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 12px; }
+.tira-dia { min-width: 0; min-height: 64px; padding: 8px 0; border: 2px solid transparent; border-radius: 99px; background: var(--superficie); font: 700 13px/1.3 var(--titular); }
+.tira-dia b { display: block; font-size: 16px; }
+.tira-dia.pendiente::after { content: ''; display: block; width: 6px; height: 6px; margin: 2px auto 0; border-radius: 50%; background: var(--rojo); }
+.tira-dia.hoy { border-color: var(--rojo-oscuro); background: var(--melocoton); color: #2B2420; }
+.tira-dia.hecho { background: var(--rojo-oscuro); color: var(--sobre-rojo); }
+
+#app:has(> .accesos) { padding-bottom: calc(100px + var(--seg-abajo)); }
+.accesos { position: fixed; z-index: 10; left: 14px; right: 14px; bottom: calc(10px + var(--seg-abajo)); max-width: 532px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 5px; border-radius: 99px; background: var(--rojo-oscuro); }
+.acceso { min-height: 48px; border: 0; border-radius: 99px; background: none; color: var(--sobre-rojo); font: 700 17px var(--titular); }
+.acceso[aria-current="page"] { background: #FDF8E3; color: #B8332A; }
+.acceso:focus-visible { outline-color: var(--sobre-rojo); }
+body:has(.accesos) .tostada:not(.arriba) { bottom: calc(86px + var(--seg-abajo)); }
+.atleta .cabecera .boton-icono { color: var(--sobre-rojo); }
+.atleta .dia:not(.hoy) .tarjeta-sesion { border-color: transparent; box-shadow: 0 4px 16px color-mix(in srgb, var(--rojo-oscuro) 12%, transparent); }

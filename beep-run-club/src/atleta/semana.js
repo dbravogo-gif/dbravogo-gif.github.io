@@ -1,5 +1,6 @@
 // Pantalla de la semana: de lunes a domingo, con hoy resaltado. También la cabecera común.
 
+import { claveMes, mesDe } from '../nucleo/calendario.js';
 import { h, icono, montar } from '../comun/ui.js';
 import { agruparPorDia } from '../nucleo/plan.js';
 import { estadoSesion, ESFUERZO } from '../nucleo/registro.js';
@@ -26,6 +27,17 @@ export function cabecera(ctx, { atras = null } = {}) {
       : h('button', { type: 'button', class: 'boton-icono', 'aria-label': 'Ajustes', onclick: () => ctx.ir('#/ajustes') }, icono('ajustes')));
 }
 
+// Barra de abajo de las tres pantallas principales.
+export function barra(ctx, activa) {
+  const boton = (id, clase, texto, ruta) => h('button', {
+    type: 'button', class: `acceso ${clase}`, 'aria-current': activa === id ? 'page' : null, onclick: () => ctx.ir(ruta),
+  }, texto);
+  return h('nav', { class: 'accesos', 'aria-label': 'Secciones' },
+    boton('inicio', 'acceso-inicio', 'Hoy', '#/'),
+    boton('semana', 'acceso-semana', 'Semana', '#/semana'),
+    boton('mes', 'acceso-mes', 'Mes', `#/mes/${claveMes(mesDe(ctx.hoy()))}`));
+}
+
 function textoSemana(dif) {
   if (dif === 0) return 'Esta semana';
   if (dif === 1) return 'La semana que viene';
@@ -49,6 +61,7 @@ export async function pantallaSemana(ctx, lunes) {
     dif !== 0 ? h('p', { style: { textAlign: 'center', margin: '0 0 8px' } },
       h('button', { type: 'button', class: 'boton-texto', onclick: () => ctx.ir('#/semana') }, 'Volver a esta semana')) : null,
     lista,
+    barra(ctx, 'semana'),
   );
 
   let sesiones, registros;

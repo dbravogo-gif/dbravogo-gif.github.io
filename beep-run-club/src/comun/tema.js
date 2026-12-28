@@ -10,7 +10,7 @@ export function aplicarTema(tema = temaGuardado()) {
   const raiz = document.documentElement;
   if (tema === 'auto') delete raiz.dataset.tema; else raiz.dataset.tema = tema;
   const oscuro = tema === 'oscuro' || (tema === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#1A1512' : '#F7F7F7');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', document.body?.classList.contains('atleta') ? '#E84639' : oscuro ? '#1A1512' : '#F7F7F7');
 }
 
 export function guardarTema(tema) {

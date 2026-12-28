@@ -5,7 +5,7 @@ import { h, icono, montar, dialogo } from '../comun/ui.js';
 import { nombreDeporte, textoResumen } from '../nucleo/actividad.js';
 import { semanasDelMes, sumarMeses, mesDe, claveMes, tituloMes, colorDia } from '../nucleo/calendario.js';
 import { fechaLarga, lunesDe } from '../nucleo/fechas.js';
-import { cabecera } from './semana.js';
+import { cabecera, barra } from './semana.js';
 
 const LETRAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
@@ -45,6 +45,7 @@ export async function pantallaMes(ctx, mes) {
       h('li', {}, h('span', { class: 'muestra suave' }), 'Suave'),
       h('li', {}, h('span', { class: 'muestra exigente' }), 'Exigente'),
       h('li', {}, h('span', { class: 'muestra hecha' }, icono('check')), 'Valorada')),
+    barra(ctx, 'mes'),
   );
 
   let sesiones, registros;
