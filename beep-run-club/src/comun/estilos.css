@@ -437,10 +437,48 @@ body.atleta { --fondo: #FDF8E3; --superficie: #FFFFFF; }
 .tira-dia.hecho { background: var(--rojo-oscuro); color: var(--sobre-rojo); }
 
 #app:has(> .accesos) { padding-bottom: calc(100px + var(--seg-abajo)); }
-.accesos { position: fixed; z-index: 10; left: 14px; right: 14px; bottom: calc(10px + var(--seg-abajo)); max-width: 532px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 5px; border-radius: 99px; background: var(--rojo-oscuro); }
-.acceso { min-height: 48px; border: 0; border-radius: 99px; background: none; color: var(--sobre-rojo); font: 700 17px var(--titular); }
+.accesos { position: fixed; z-index: 10; left: 14px; right: 14px; bottom: calc(10px + var(--seg-abajo)); max-width: 532px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 5px; border-radius: 99px; background: var(--rojo-oscuro); }
+.acceso { min-height: 48px; border: 0; border-radius: 99px; background: none; color: var(--sobre-rojo); font: 700 15px var(--titular); }
 .acceso[aria-current="page"] { background: #FDF8E3; color: #B8332A; }
 .acceso:focus-visible { outline-color: var(--sobre-rojo); }
 body:has(.accesos) .tostada:not(.arriba) { bottom: calc(86px + var(--seg-abajo)); }
 .atleta .cabecera .boton-icono { color: var(--sobre-rojo); }
 .atleta .dia:not(.hoy) .tarjeta-sesion { border-color: transparent; box-shadow: 0 4px 16px color-mix(in srgb, var(--rojo-oscuro) 12%, transparent); }
+
+/* Progreso */
+.progreso-semana { margin-bottom: 12px; padding: 18px; border-radius: 26px; background: var(--rojo-oscuro); color: var(--sobre-rojo); text-align: center; }
+.progreso-semana h2 { font-size: 22px; }
+.progreso-semana p { margin: 4px 0 0; font: 700 20px/1.3 var(--titular); }
+.progreso-semana .progreso-km { font: 400 15px/1.4 var(--cuerpo); }
+.anillo { --aro: var(--rojo); --aro-fondo: color-mix(in srgb, var(--rojo) 20%, transparent); --centro: var(--superficie); text-align: center; }
+.anillo-aro { display: grid; place-items: center; width: 92px; height: 92px; margin: 0 auto; border-radius: 50%; }
+.anillo-centro { display: grid; place-content: center; width: 70px; height: 70px; border-radius: 50%; background: var(--centro); }
+.anillo b { font: 800 20px/1.1 var(--titular); }
+.anillo > small { display: block; margin-top: 4px; font-size: 13px; line-height: 1.3; color: var(--texto-suave); }
+.anillo.grande { --aro: var(--melocoton); --aro-fondo: color-mix(in srgb, var(--sobre-rojo) 22%, transparent); --centro: var(--rojo-oscuro); margin: 12px 0; }
+.grande .anillo-aro { width: 200px; height: 200px; }
+.grande .anillo-centro { width: 154px; height: 154px; }
+.grande b { font-size: 38px; }
+.grande small { display: block; font-size: 15px; }
+.progreso-anillos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 12px; padding: 16px 6px; border-radius: 26px; background: var(--superficie); }
+.grafico { margin-bottom: 12px; padding: 16px 14px; border-radius: 26px; background: var(--superficie); }
+.grafico h2 { font-size: 20px; }
+.grafico ul { display: flex; gap: 6px; margin: 12px 0 8px; padding: 0; list-style: none; }
+.grafico li { flex: 1; min-width: 0; max-width: 64px; text-align: center; }
+.grafico li b { display: block; font: 700 12px/1.6 var(--titular); white-space: nowrap; }
+.grafico li span { position: relative; display: block; height: 110px; }
+.grafico i { position: absolute; bottom: 0; left: 15%; right: 15%; border-radius: 8px 8px 0 0; background: var(--rojo); }
+.grafico i.meta { background: color-mix(in srgb, var(--rojo) 14%, transparent); border: 2px dashed var(--rojo); }
+.grafico small { font-size: 11px; color: var(--texto-suave); }
+.grafico p { margin: 0; font-size: 13px; color: var(--texto-suave); }
+.progreso-titulo { margin: 18px 0 14px; font-size: 34px; }
+.grafico svg { display: block; width: 100%; margin: 10px 0 6px; overflow: visible; }
+.grafico polyline { fill: none; stroke: var(--rojo); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.grafico .area { fill: var(--rojo); opacity: 0.12; }
+.grafico circle { fill: var(--superficie); stroke: var(--rojo); stroke-width: 3; }
+.grafico text { fill: var(--texto-suave); font: 400 10px var(--cuerpo); text-anchor: middle; }
+.grafico text.valor { fill: var(--texto); font: 800 12px var(--titular); }
+.grafico header { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; }
+.grafico header strong { font: 800 30px/1.1 var(--titular); color: var(--rojo-texto); }
+.grafico header em { grid-column: 1 / -1; justify-self: start; padding: 2px 10px; border-radius: 99px; background: color-mix(in srgb, var(--rojo) 14%, transparent); font: 600 13px/1.6 var(--cuerpo); }
+.grafico line { stroke: var(--linea); stroke-width: 1; stroke-dasharray: 4 4; }

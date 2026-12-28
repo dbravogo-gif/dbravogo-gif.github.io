@@ -35,7 +35,8 @@ export function barra(ctx, activa) {
   return h('nav', { class: 'accesos', 'aria-label': 'Secciones' },
     boton('inicio', 'acceso-inicio', 'Hoy', '#/'),
     boton('semana', 'acceso-semana', 'Semana', '#/semana'),
-    boton('mes', 'acceso-mes', 'Mes', `#/mes/${claveMes(mesDe(ctx.hoy()))}`));
+    boton('mes', 'acceso-mes', 'Mes', `#/mes/${claveMes(mesDe(ctx.hoy()))}`),
+    boton('progreso', 'acceso-progreso', 'Progreso', '#/progreso'));
 }
 
 function textoSemana(dif) {

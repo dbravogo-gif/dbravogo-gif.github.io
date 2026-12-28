@@ -14,6 +14,7 @@ import { pantallaSemana } from './semana.js';
 import { pantallaSesion, pantallaValorar, pantallaHecho } from './sesion.js';
 import { pantallaAjustes } from './ajustes.js';
 import { pantallaMes } from './mes.js';
+import { pantallaProgreso } from './progreso.js';
 import { pantallaMover } from './mover.js';
 import { pantallaActividad } from './actividad.js';
 import { pedirPrivacidad, faltaAceptar, aceptacionGuardada, pantallaPrivacidad } from './privacidad.js';
@@ -162,6 +163,10 @@ function rutear() {
     ctx.cache.clear();
     ctx.pantalla = 'mes';
     pantallaMes(ctx, leerMes(id) ?? mesDe(ctx.hoy()));
+  } else if (seccion === 'progreso') {
+    ctx.cache.clear();
+    ctx.pantalla = 'progreso';
+    pantallaProgreso(ctx);
   } else if (seccion === 'semana') {
     ctx.cache.clear();
     ctx.pantalla = 'semana';
