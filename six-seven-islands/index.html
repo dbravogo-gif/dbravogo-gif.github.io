@@ -13,19 +13,64 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-    <script type="module" crossorigin src="./assets/index-DPSzhpR3.js"></script>
+    <script type="module" crossorigin src="./assets/index-BmzTTqcl.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/tope-nivel-Cx-Uydtx.js">
     <link rel="modulepreload" crossorigin href="./assets/tipos-GAxpNxnU.js">
     <link rel="modulepreload" crossorigin href="./assets/combate-prueba-CycnXqVk.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-Dz2plJJU.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-DGOn3c6T.css">
   </head>
   <body>
     <canvas id="lienzo" aria-label="Six-seven islands"></canvas>
     <!-- La pantalla de carga: se ve antes de que llegue nada más (la quita main.ts). Como la portada, para que no salte. -->
     <div id="carga" role="status">
-      <style>#carga{z-index:40;color:#3b2a20;text-align:center;background:linear-gradient(#ffd8b0,#fff6ea);flex-direction:column;justify-content:center;align-items:center;gap:22px;font:700 17px/1.3 system-ui,-apple-system,Segoe UI,sans-serif;display:flex;position:fixed;inset:0}#carga[hidden]{display:none}#carga h1{color:#ff6b6b;letter-spacing:-.02em;text-shadow:0 4px #fff;margin:0;font-size:56px;font-weight:900;line-height:1}#carga div{background:#3b2a2024;border-radius:4px;width:240px;height:8px;overflow:hidden}#carga i{background:#ff6b6b;border-radius:4px;width:0;height:100%;transition:width .25s;display:block}@media (max-width:480px){#carga h1{font-size:40px}}</style>
+      <style>#carga{z-index:40;color:#3b2a20;text-align:center;background:linear-gradient(#ffd8b0,#fff6ea);flex-direction:column;justify-content:center;align-items:center;gap:22px;font:700 17px/1.3 system-ui,-apple-system,Segoe UI,sans-serif;display:flex;position:fixed;inset:0}#carga[hidden]{display:none}#carga h1{color:#ff6b6b;letter-spacing:-.02em;text-shadow:0 4px #fff;margin:0;font-size:56px;font-weight:900;line-height:1}#carga div{background:#3b2a2024;border-radius:4px;width:240px;height:8px;overflow:hidden}#carga i{background:#ff6b6b;border-radius:4px;width:0;height:100%;transition:width .25s;display:block}@media (max-width:480px){#carga h1{font-size:40px}}#carga aside{text-wrap:balance;width:min(440px,88vw)}#carga b{color:#943d31;letter-spacing:.12em;text-transform:uppercase;background:#ffe2cc;border-radius:20px;padding:4px 12px;font-size:12px;display:inline-block}#dicho{margin:9px 0 0;font-size:clamp(15px,3vw,18px);line-height:1.4}@media (max-height:380px){#carga{gap:12px}#carga h1{font-size:30px}#dicho{font-size:14px}}@media (max-height:230px){#carga aside{display:none}}</style>
       <h1>Six-seven islands</h1>
       <div><i></i></div>
+      <aside aria-label="De aquí">
+        <b>De aquí</b>
+        <p id="dicho"></p>
+      </aside>
+      <!-- El juego aún no se ha descargado. Las frases viajan en este mismo HTML. -->
+      <script>
+        (() => {
+          const frases = [
+            'Si la guagua viene llena, métete al fondo. Allí siempre cabe otra guagua.',
+            'Un fleje es un montón. Como las veces que has dicho «esta sí que es la última partida».',
+            'El millo es maíz. Pídelo en el cine y empieza el debate entre roscas y cotufas.',
+            'Un «¡ños!» puede ser sorpresa, miedo o el precio de un bocadillo en el aeropuerto.',
+            '«Voy en cholas». Perfecto para la playa. Para el sendero de lava, igual te lo piensas.',
+            'La calima te deja limpiar el coche. Hasta te da diez minutos para admirarlo.',
+            'La papa arrugada va con mojo. El dedo arrugado va con tres horas en el charco.',
+            'Una magua es eso que te queda cuando se escapa la criatura brillante.',
+            '«Está ahí mismito». En Canarias eso puede incluir tres curvas y un barranco.',
+            'Una guagua es un autobús. Dos guaguas son las que llegan juntas después de media hora.',
+            'En La Palma está el bosque de Los Tilos. Si te pierdes, decir «estoy junto a un árbol» ayuda poco.',
+            'En Tenerife puedes ver nieve en el Teide y gente en la playa el mismo día. Elige bien tu equipo.',
+            'Si oyes «¡agüita!» después de un ataque, mira los PS antes de sacar la botella.',
+            'Un baifo es una cría de cabra. Si se te va el baifo, ¿de qué estábamos hablando?',
+            'Si te dicen «chacho» tres veces seguidas, revisa qué ataque acabas de elegir.',
+            'Si te dicen «arrímate un fisco», muévete un poquito. Tampoco hace falta cambiar de isla.',
+            'En El Hierro hay lagartos gigantes. Y tú buscando criaturas raras en la hierba.',
+            'El mojo picón tiene dos fases. Primero dices «no pica». Luego buscas el pan.',
+            'Un tenderete es una fiesta. Si aparece un timple, ya puedes ir avisando de que llegas tarde.',
+            'En Lanzarote protegen las vides del viento con muros de piedra. Hasta las uvas usan Defensa.',
+            'Un queque es un bizcocho. La esquina tostada se decide en combate por turnos.',
+            'El silbo gomero permite hablar de un lado al otro de un barranco. Sin datos móviles.',
+            'En Fuerteventura, si sales de la playa con las dos cholas y la sombrilla, has ganado al viento.',
+            'El gofio se mezcla con la leche. Si estornudas antes de remover, se mezcla con la cocina.',
+          ];
+          let indice = Math.floor(Math.random() * frases.length);
+          try {
+            const clave = 'six-seven.frase-carga';
+            const anterior = sessionStorage.getItem(clave);
+            if (frases[indice] === anterior) indice = (indice + 1) % frases.length;
+            sessionStorage.setItem(clave, frases[indice]);
+          } catch {
+            // En navegación restringida también se puede jugar.
+          }
+          document.getElementById('dicho').textContent = frases[indice];
+        })();
+      </script>
     </div>
     <p id="sin-red" role="status" hidden>Sin conexión: esperando a que vuelva…</p>
   </body>
